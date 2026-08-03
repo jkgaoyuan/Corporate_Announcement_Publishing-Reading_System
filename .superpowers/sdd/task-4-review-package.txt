@@ -1,0 +1,177 @@
+diff --git a/backend/app/api/v1/departments.py b/backend/app/api/v1/departments.py
+new file mode 100644
+index 0000000..d2973a5
+--- /dev/null
++++ b/backend/app/api/v1/departments.py
+@@ -0,0 +1,39 @@
++from typing import List, Dict
++
++from fastapi import APIRouter, Depends
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.api.deps import get_db, get_current_user
++from app.crud.department import department_crud
++from app.models.department import Department
++from app.models.user import User
++from app.schemas.common import ApiResponse
++from app.schemas.department import DepartmentOut
++
++router = APIRouter()
++
++
++def build_department_tree(departments: List[Department]) -> List[DepartmentOut]:
++    dept_map: Dict[int, DepartmentOut] = {}
++    roots: List[DepartmentOut] = []
++    for dept in departments:
++        dto = DepartmentOut.model_validate(dept)
++        dto.children = []
++        dept_map[dept.id] = dto
++    for dept in departments:
++        dto = dept_map[dept.id]
++        if dept.parent_id is None or dept.parent_id not in dept_map:
++            roots.append(dto)
++        else:
++            dept_map[dept.parent_id].children.append(dto)
++    return roots
++
++
++@router.get("/tree", response_model=ApiResponse[List[DepartmentOut]])
++async def get_department_tree(
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++):
++    departments = await department_crud.get_active_ordered(db)
++    tree = build_department_tree(departments)
++    return ApiResponse.success(tree)
+diff --git a/backend/app/api/v1/roles.py b/backend/app/api/v1/roles.py
+new file mode 100644
+index 0000000..6d8b346
+--- /dev/null
++++ b/backend/app/api/v1/roles.py
+@@ -0,0 +1,21 @@
++from typing import List
++
++from fastapi import APIRouter, Depends
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.api.deps import get_db, get_current_user
++from app.crud.role import role_crud
++from app.models.user import User
++from app.schemas.common import ApiResponse
++from app.schemas.role import RoleOut
++
++router = APIRouter()
++
++
++@router.get("", response_model=ApiResponse[List[RoleOut]])
++async def list_roles(
++    db: AsyncSession = Depends(get_db),
++    current_user: User = Depends(get_current_user),
++):
++    roles = await role_crud.get_multi(db)
++    return ApiResponse.success([RoleOut.model_validate(role) for role in roles])
+diff --git a/backend/app/api/v1/router.py b/backend/app/api/v1/router.py
+index 9697fad..c015e74 100644
+--- a/backend/app/api/v1/router.py
++++ b/backend/app/api/v1/router.py
+@@ -1,6 +1,9 @@
+ from fastapi import APIRouter
+ 
+-from app.api.v1 import auth
++from app.api.v1 import auth, users, roles, departments
+ 
+ api_router = APIRouter()
+ api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
++api_router.include_router(users.router, prefix="/users", tags=["users"])
++api_router.include_router(roles.router, prefix="/roles", tags=["roles"])
++api_router.include_router(departments.router, prefix="/departments", tags=["departments"])
+diff --git a/backend/app/api/v1/users.py b/backend/app/api/v1/users.py
+new file mode 100644
+index 0000000..750baf0
+--- /dev/null
++++ b/backend/app/api/v1/users.py
+@@ -0,0 +1,13 @@
++from fastapi import APIRouter, Depends
++
++from app.api.deps import get_current_user
++from app.models.user import User
++from app.schemas.common import ApiResponse
++from app.schemas.user import UserOut
++
++router = APIRouter()
++
++
++@router.get("/me", response_model=ApiResponse[UserOut])
++async def get_current_user(current_user: User = Depends(get_current_user)):
++    return ApiResponse.success(UserOut.model_validate(current_user))
+diff --git a/backend/app/crud/department.py b/backend/app/crud/department.py
+new file mode 100644
+index 0000000..3a2abaa
+--- /dev/null
++++ b/backend/app/crud/department.py
+@@ -0,0 +1,19 @@
++from typing import List
++
++from sqlalchemy import select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.crud.base import CRUDBase
++from app.models.department import Department
++from app.schemas.department import DepartmentCreate
++
++
++class CRUDDepartment(CRUDBase[Department, DepartmentCreate, DepartmentCreate]):
++    async def get_active_ordered(self, db: AsyncSession) -> List[Department]:
++        result = await db.execute(
++            select(Department).where(Department.status == 1).order_by(Department.path)
++        )
++        return result.scalars().all()
++
++
++department_crud = CRUDDepartment(Department)
+diff --git a/backend/app/schemas/department.py b/backend/app/schemas/department.py
+new file mode 100644
+index 0000000..43ce1c2
+--- /dev/null
++++ b/backend/app/schemas/department.py
+@@ -0,0 +1,21 @@
++from typing import Optional, List
++
++from pydantic import BaseModel, ConfigDict
++
++
++class DepartmentBase(BaseModel):
++    name: str
++    code: str
++    parent_id: Optional[int] = None
++    path: Optional[str] = None
++    status: int = 1
++
++
++class DepartmentCreate(DepartmentBase):
++    pass
++
++
++class DepartmentOut(DepartmentBase):
++    model_config = ConfigDict(from_attributes=True)
++    id: int
++    children: List["DepartmentOut"] = []
+diff --git a/backend/app/services/user_service.py b/backend/app/services/user_service.py
+new file mode 100644
+index 0000000..df90b0f
+--- /dev/null
++++ b/backend/app/services/user_service.py
+@@ -0,0 +1,13 @@
++from fastapi import Depends
++
++from app.api.deps import get_current_user
++from app.models.user import User
++
++
++class UserService:
++    @staticmethod
++    def get_current_user_profile(current_user: User = Depends(get_current_user)) -> User:
++        return current_user
++
++
++user_service = UserService()

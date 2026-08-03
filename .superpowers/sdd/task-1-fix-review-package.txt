@@ -1,0 +1,92 @@
+commit 562b8b8ecfcd9dd9eaaa2b3b338ef5231cee92d6
+Author: gaoyuan <jkgaoyuan@gmail.com>
+Date:   Tue Aug 4 00:47:10 2026 +0800
+
+    fix: align placeholder response with ApiResponse contract, remove plaintext password, add .gitignore
+
+ backend/.env                                            |   3 ++-
+ backend/.gitignore                                      |   6 ++++++
+ backend/app/__pycache__/__init__.cpython-310.pyc        | Bin 192 -> 0 bytes
+ backend/app/__pycache__/main.cpython-310.pyc            | Bin 1317 -> 0 bytes
+ backend/app/api/__pycache__/__init__.cpython-310.pyc    | Bin 196 -> 0 bytes
+ backend/app/api/v1/__pycache__/__init__.cpython-310.pyc | Bin 199 -> 0 bytes
+ backend/app/api/v1/__pycache__/auth.cpython-310.pyc     | Bin 407 -> 0 bytes
+ backend/app/api/v1/__pycache__/router.cpython-310.pyc   | Bin 371 -> 0 bytes
+ backend/app/api/v1/auth.py                              |   2 +-
+ backend/app/core/__pycache__/__init__.cpython-310.pyc   | Bin 197 -> 0 bytes
+ backend/app/core/__pycache__/config.cpython-310.pyc     | Bin 1856 -> 0 bytes
+ 11 files changed, 9 insertions(+), 2 deletions(-)
+---
+commit 562b8b8ecfcd9dd9eaaa2b3b338ef5231cee92d6
+Author: gaoyuan <jkgaoyuan@gmail.com>
+Date:   Tue Aug 4 00:47:10 2026 +0800
+
+    fix: align placeholder response with ApiResponse contract, remove plaintext password, add .gitignore
+
+diff --git a/backend/.env b/backend/.env
+index 1ae8557..babb32e 100644
+--- a/backend/.env
++++ b/backend/.env
+@@ -4,4 +4,5 @@ DATABASE_URL=postgresql+asyncpg://dev_user:dev_pass@localhost:5432/announcement_
+ SECRET_KEY=my-super-secret-key-for-jwt-signing-must-be-at-least-256-bits-long
+ ACCESS_TOKEN_EXPIRE_MINUTES=1440
+ FIRST_SUPERUSER=admin
+-FIRST_SUPERUSER_PASSWORD=admin123
+\ No newline at end of file
++# Note: superuser password is set via init script and hashed with bcrypt before storage.
++# FIRST_SUPERUSER_PASSWORD=admin123
+\ No newline at end of file
+diff --git a/backend/.gitignore b/backend/.gitignore
+new file mode 100644
+index 0000000..47a7953
+--- /dev/null
++++ b/backend/.gitignore
+@@ -0,0 +1,6 @@
++__pycache__/
++*.py[cod]
++*$py.class
++.env
++.venv/
++venv/
+diff --git a/backend/app/__pycache__/__init__.cpython-310.pyc b/backend/app/__pycache__/__init__.cpython-310.pyc
+deleted file mode 100644
+index 4bf45b9..0000000
+Binary files a/backend/app/__pycache__/__init__.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/__pycache__/main.cpython-310.pyc b/backend/app/__pycache__/main.cpython-310.pyc
+deleted file mode 100644
+index 323cf3d..0000000
+Binary files a/backend/app/__pycache__/main.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/api/__pycache__/__init__.cpython-310.pyc b/backend/app/api/__pycache__/__init__.cpython-310.pyc
+deleted file mode 100644
+index 1ca8494..0000000
+Binary files a/backend/app/api/__pycache__/__init__.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/api/v1/__pycache__/__init__.cpython-310.pyc b/backend/app/api/v1/__pycache__/__init__.cpython-310.pyc
+deleted file mode 100644
+index 648d719..0000000
+Binary files a/backend/app/api/v1/__pycache__/__init__.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/api/v1/__pycache__/auth.cpython-310.pyc b/backend/app/api/v1/__pycache__/auth.cpython-310.pyc
+deleted file mode 100644
+index bb28a0a..0000000
+Binary files a/backend/app/api/v1/__pycache__/auth.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/api/v1/__pycache__/router.cpython-310.pyc b/backend/app/api/v1/__pycache__/router.cpython-310.pyc
+deleted file mode 100644
+index 21ae478..0000000
+Binary files a/backend/app/api/v1/__pycache__/router.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/api/v1/auth.py b/backend/app/api/v1/auth.py
+index 247302c..8e172db 100644
+--- a/backend/app/api/v1/auth.py
++++ b/backend/app/api/v1/auth.py
+@@ -4,4 +4,4 @@ router = APIRouter()
+ 
+ @router.post("/login")
+ async def login_placeholder():
+-    return {"msg": "ok"}
++    return {"code": 200, "message": "ok", "data": None}
+diff --git a/backend/app/core/__pycache__/__init__.cpython-310.pyc b/backend/app/core/__pycache__/__init__.cpython-310.pyc
+deleted file mode 100644
+index 10d5cfe..0000000
+Binary files a/backend/app/core/__pycache__/__init__.cpython-310.pyc and /dev/null differ
+diff --git a/backend/app/core/__pycache__/config.cpython-310.pyc b/backend/app/core/__pycache__/config.cpython-310.pyc
+deleted file mode 100644
+index 7b6fd49..0000000
+Binary files a/backend/app/core/__pycache__/config.cpython-310.pyc and /dev/null differ

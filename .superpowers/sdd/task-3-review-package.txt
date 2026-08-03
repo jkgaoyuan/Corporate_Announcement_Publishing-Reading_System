@@ -1,0 +1,427 @@
+diff --git a/backend/alembic/versions/5b00f3850f73_seed_test_admin_user.py b/backend/alembic/versions/5b00f3850f73_seed_test_admin_user.py
+new file mode 100644
+index 0000000..0aace2a
+--- /dev/null
++++ b/backend/alembic/versions/5b00f3850f73_seed_test_admin_user.py
+@@ -0,0 +1,38 @@
++"""seed test admin user
++
++Revision ID: 5b00f3850f73
++Revises: ae0d13aea6b7
++Create Date: 2026-08-04 01:17:22.245458
++
++"""
++from typing import Sequence, Union
++
++from alembic import op
++from passlib.hash import bcrypt
++import sqlalchemy as sa
++
++
++# revision identifiers, used by Alembic.
++revision: str = '5b00f3850f73'
++down_revision: Union[str, None] = 'ae0d13aea6b7'
++branch_labels: Union[str, Sequence[str], None] = None
++depends_on: Union[str, Sequence[str], None] = None
++
++
++def upgrade() -> None:
++    hashed_password = bcrypt.hash("admin123")
++    op.execute(
++        sa.text(
++            """
++            INSERT INTO "user" (id, username, password, real_name, department_id, status, created_at, updated_at)
++            VALUES (1, 'admin', :password, '系统管理员', 1, 1, NOW(), NOW())
++            """
++        ).bindparams(password=hashed_password)
++    )
++    op.execute("INSERT INTO user_role (user_id, role_id) VALUES (1, 3)")
++    op.execute("SELECT setval('user_id_seq', (SELECT MAX(id) FROM \"user\"))")
++
++
++def downgrade() -> None:
++    op.execute("DELETE FROM user_role WHERE user_id = 1")
++    op.execute("DELETE FROM \"user\" WHERE id = 1")
+diff --git a/backend/app/api/deps.py b/backend/app/api/deps.py
+new file mode 100644
+index 0000000..365ad60
+--- /dev/null
++++ b/backend/app/api/deps.py
+@@ -0,0 +1,37 @@
++from typing import Optional
++
++from fastapi import Depends, HTTPException, status
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.db import get_db
++from app.core.security import oauth2_scheme, decode_access_token
++from app.crud.user import user_crud
++from app.models.user import User
++
++
++async def get_current_user(
++    db: AsyncSession = Depends(get_db),
++    token: str = Depends(oauth2_scheme),
++) -> User:
++    credentials_exception = HTTPException(
++        status_code=status.HTTP_401_UNAUTHORIZED,
++        detail="Could not validate credentials",
++        headers={"WWW-Authenticate": "Bearer"},
++    )
++    token_data = decode_access_token(token)
++    user = await user_crud.get_by_username(db, username=token_data.sub)
++    if user is None:
++        raise credentials_exception
++    return user
++
++
++def require_role(*role_codes: str):
++    def _check_role(current_user: User = Depends(get_current_user)) -> User:
++        user_roles = {role.code for role in current_user.roles}
++        if not any(role in user_roles for role in role_codes):
++            raise HTTPException(
++                status_code=status.HTTP_403_FORBIDDEN,
++                detail="Permission denied",
++            )
++        return current_user
++    return _check_role
+diff --git a/backend/app/api/v1/auth.py b/backend/app/api/v1/auth.py
+index 8e172db..93f21c9 100644
+--- a/backend/app/api/v1/auth.py
++++ b/backend/app/api/v1/auth.py
+@@ -1,7 +1,18 @@
+-from fastapi import APIRouter
++from fastapi import APIRouter, Depends
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.api.deps import get_db
++from app.schemas.auth import LoginRequest, LoginResponse
++from app.schemas.common import ApiResponse
++from app.services.auth_service import auth_service
+ 
+ router = APIRouter()
+ 
+-@router.post("/login")
+-async def login_placeholder():
+-    return {"code": 200, "message": "ok", "data": None}
++
++@router.post("/login", response_model=ApiResponse[LoginResponse])
++async def login(
++    request: LoginRequest,
++    db: AsyncSession = Depends(get_db),
++):
++    response = await auth_service.login(db, request)
++    return ApiResponse.success(response)
+diff --git a/backend/app/crud/__init__.py b/backend/app/crud/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/backend/app/crud/base.py b/backend/app/crud/base.py
+new file mode 100644
+index 0000000..1608d83
+--- /dev/null
++++ b/backend/app/crud/base.py
+@@ -0,0 +1,49 @@
++from typing import Generic, TypeVar, Optional, List
++
++from pydantic import BaseModel
++from sqlalchemy import select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.db import Base
++
++ModelType = TypeVar("ModelType", bound=Base)
++CreateSchemaType = TypeVar("CreateSchemaType", bound=BaseModel)
++UpdateSchemaType = TypeVar("UpdateSchemaType", bound=BaseModel)
++
++
++class CRUDBase(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
++    def __init__(self, model: type[ModelType]):
++        self.model = model
++
++    async def get(self, db: AsyncSession, id: int) -> Optional[ModelType]:
++        result = await db.execute(select(self.model).where(self.model.id == id))
++        return result.scalar_one_or_none()
++
++    async def get_multi(self, db: AsyncSession, *, skip: int = 0, limit: int = 100) -> List[ModelType]:
++        result = await db.execute(select(self.model).offset(skip).limit(limit))
++        return result.scalars().all()
++
++    async def create(self, db: AsyncSession, *, obj_in: CreateSchemaType) -> ModelType:
++        db_obj = self.model(**obj_in.model_dump())
++        db.add(db_obj)
++        await db.commit()
++        await db.refresh(db_obj)
++        return db_obj
++
++    async def update(
++        self, db: AsyncSession, *, db_obj: ModelType, obj_in: UpdateSchemaType
++    ) -> ModelType:
++        update_data = obj_in.model_dump(exclude_unset=True)
++        for field in update_data:
++            setattr(db_obj, field, update_data[field])
++        db.add(db_obj)
++        await db.commit()
++        await db.refresh(db_obj)
++        return db_obj
++
++    async def remove(self, db: AsyncSession, *, id: int) -> Optional[ModelType]:
++        obj = await self.get(db, id)
++        if obj:
++            await db.delete(obj)
++            await db.commit()
++        return obj
+diff --git a/backend/app/crud/role.py b/backend/app/crud/role.py
+new file mode 100644
+index 0000000..b243c03
+--- /dev/null
++++ b/backend/app/crud/role.py
+@@ -0,0 +1,17 @@
++from typing import Optional
++
++from sqlalchemy import select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.crud.base import CRUDBase
++from app.models.role import Role
++from app.schemas.role import RoleCreate
++
++
++class CRUDRole(CRUDBase[Role, RoleCreate, RoleCreate]):
++    async def get_by_code(self, db: AsyncSession, *, code: str) -> Optional[Role]:
++        result = await db.execute(select(Role).where(Role.code == code))
++        return result.scalar_one_or_none()
++
++
++role_crud = CRUDRole(Role)
+diff --git a/backend/app/crud/user.py b/backend/app/crud/user.py
+new file mode 100644
+index 0000000..11f8a77
+--- /dev/null
++++ b/backend/app/crud/user.py
+@@ -0,0 +1,33 @@
++from typing import Optional
++
++from sqlalchemy import select
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.security import get_password_hash
++from app.crud.base import CRUDBase
++from app.models.user import User
++from app.schemas.user import UserCreate
++
++
++class CRUDUser(CRUDBase[User, UserCreate, UserCreate]):
++    async def get_by_username(self, db: AsyncSession, *, username: str) -> Optional[User]:
++        result = await db.execute(select(User).where(User.username == username))
++        return result.scalar_one_or_none()
++
++    async def create(self, db: AsyncSession, *, obj_in: UserCreate) -> User:
++        db_obj = User(
++            username=obj_in.username,
++            password=get_password_hash(obj_in.password),
++            real_name=obj_in.real_name,
++            email=obj_in.email,
++            phone=obj_in.phone,
++            department_id=obj_in.department_id,
++            status=obj_in.status,
++        )
++        db.add(db_obj)
++        await db.commit()
++        await db.refresh(db_obj)
++        return db_obj
++
++
++user_crud = CRUDUser(User)
+diff --git a/backend/app/main.py b/backend/app/main.py
+index c5bfcd1..f1ebb55 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -1,9 +1,11 @@
+-from fastapi import FastAPI, Request
++from fastapi import FastAPI, HTTPException, Request, status
++from fastapi.exceptions import RequestValidationError
+ from fastapi.middleware.cors import CORSMiddleware
+ from fastapi.responses import JSONResponse
+ 
+ from app.api.v1.router import api_router
+ from app.core.config import settings
++from app.schemas.common import ApiResponse
+ 
+ app = FastAPI(title=settings.PROJECT_NAME)
+ 
+@@ -17,14 +19,38 @@ if settings.BACKEND_CORS_ORIGINS:
+     )
+ 
+ 
++@app.exception_handler(RequestValidationError)
++async def validation_exception_handler(request: Request, exc: RequestValidationError):
++    errors = exc.errors()
++    message = errors[0]["msg"] if errors else "Validation error"
++    return JSONResponse(
++        status_code=status.HTTP_400_BAD_REQUEST,
++        content=ApiResponse.error(code=400, message=message).model_dump(),
++    )
++
++
++@app.exception_handler(HTTPException)
++async def http_exception_handler(request: Request, exc: HTTPException):
++    return JSONResponse(
++        status_code=exc.status_code,
++        content=ApiResponse.error(code=exc.status_code, message=exc.detail).model_dump(),
++    )
++
++
+ @app.exception_handler(ValueError)
+ async def value_error_handler(request: Request, exc: ValueError):
+-    return JSONResponse(status_code=400, content={"code": 400, "message": str(exc), "data": None})
++    return JSONResponse(
++        status_code=status.HTTP_400_BAD_REQUEST,
++        content=ApiResponse.error(code=400, message=str(exc)).model_dump(),
++    )
+ 
+ 
+ @app.exception_handler(Exception)
+ async def global_exception_handler(request: Request, exc: Exception):
+-    return JSONResponse(status_code=500, content={"code": 500, "message": "Internal server error", "data": None})
++    return JSONResponse(
++        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
++        content=ApiResponse.error(code=500, message="Internal server error").model_dump(),
++    )
+ 
+ 
+ app.include_router(api_router, prefix="/api")
+diff --git a/backend/app/schemas/auth.py b/backend/app/schemas/auth.py
+new file mode 100644
+index 0000000..6989f35
+--- /dev/null
++++ b/backend/app/schemas/auth.py
+@@ -0,0 +1,16 @@
++from pydantic import BaseModel, Field
++
++
++class LoginRequest(BaseModel):
++    username: str = Field(..., min_length=1, max_length=64)
++    password: str = Field(..., min_length=6, max_length=128)
++
++
++class LoginResponse(BaseModel):
++    token: str
++    token_type: str = "Bearer"
++    expires_in: int
++
++
++class TokenPayload(BaseModel):
++    sub: str
+diff --git a/backend/app/schemas/common.py b/backend/app/schemas/common.py
+new file mode 100644
+index 0000000..4ef077f
+--- /dev/null
++++ b/backend/app/schemas/common.py
+@@ -0,0 +1,19 @@
++from typing import Generic, Optional, TypeVar
++
++from pydantic import BaseModel
++
++T = TypeVar("T")
++
++
++class ApiResponse(BaseModel, Generic[T]):
++    code: int = 200
++    message: str = "success"
++    data: Optional[T] = None
++
++    @classmethod
++    def success(cls, data: Optional[T] = None) -> "ApiResponse[T]":
++        return cls(code=200, message="success", data=data)
++
++    @classmethod
++    def error(cls, code: int, message: str) -> "ApiResponse[None]":
++        return cls(code=code, message=message, data=None)
+diff --git a/backend/app/schemas/role.py b/backend/app/schemas/role.py
+new file mode 100644
+index 0000000..d018aa1
+--- /dev/null
++++ b/backend/app/schemas/role.py
+@@ -0,0 +1,17 @@
++from pydantic import BaseModel, ConfigDict
++
++
++class RoleBase(BaseModel):
++    name: str
++    code: str
++    description: str = ""
++    status: int = 1
++
++
++class RoleCreate(RoleBase):
++    pass
++
++
++class RoleOut(RoleBase):
++    model_config = ConfigDict(from_attributes=True)
++    id: int
+diff --git a/backend/app/schemas/user.py b/backend/app/schemas/user.py
+new file mode 100644
+index 0000000..8a92097
+--- /dev/null
++++ b/backend/app/schemas/user.py
+@@ -0,0 +1,22 @@
++from typing import Optional
++
++from pydantic import BaseModel, ConfigDict
++
++
++class UserBase(BaseModel):
++    username: str
++    real_name: Optional[str] = None
++    email: Optional[str] = None
++    phone: Optional[str] = None
++    avatar_url: Optional[str] = None
++    department_id: Optional[int] = None
++    status: int = 1
++
++
++class UserCreate(UserBase):
++    password: str
++
++
++class UserOut(UserBase):
++    model_config = ConfigDict(from_attributes=True)
++    id: int
+diff --git a/backend/app/services/auth_service.py b/backend/app/services/auth_service.py
+new file mode 100644
+index 0000000..ec37cf7
+--- /dev/null
++++ b/backend/app/services/auth_service.py
+@@ -0,0 +1,31 @@
++from fastapi import HTTPException, status
++from sqlalchemy.ext.asyncio import AsyncSession
++
++from app.core.security import create_access_token, verify_password
++from app.crud.user import user_crud
++from app.schemas.auth import LoginRequest, LoginResponse
++from app.core.config import settings
++
++
++class AuthService:
++    async def login(self, db: AsyncSession, request: LoginRequest) -> LoginResponse:
++        user = await user_crud.get_by_username(db, username=request.username)
++        if not user:
++            raise HTTPException(
++                status_code=status.HTTP_401_UNAUTHORIZED,
++                detail="Incorrect username or password",
++            )
++        if not verify_password(request.password, user.password):
++            raise HTTPException(
++                status_code=status.HTTP_401_UNAUTHORIZED,
++                detail="Incorrect username or password",
++            )
++        access_token = create_access_token(subject=user.username)
++        return LoginResponse(
++            token=access_token,
++            token_type="Bearer",
++            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
++        )
++
++
++auth_service = AuthService()

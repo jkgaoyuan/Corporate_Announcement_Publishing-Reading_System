@@ -1,0 +1,137 @@
+commit dfa30465bc894046a350c840d35d040b14886d18
+Author: gaoyuan <jkgaoyuan@gmail.com>
+Date:   Tue Aug 4 01:12:14 2026 +0800
+
+    fix: correct SQLAlchemy 2.0 Optional type annotations for nullable columns
+
+ backend/app/models/announcement.py | 10 +++++-----
+ backend/app/models/department.py   |  6 ++++--
+ backend/app/models/read_record.py  |  3 ++-
+ backend/app/models/role.py         |  4 ++--
+ backend/app/models/user.py         | 12 ++++++------
+ 5 files changed, 19 insertions(+), 16 deletions(-)
+---
+commit dfa30465bc894046a350c840d35d040b14886d18
+Author: gaoyuan <jkgaoyuan@gmail.com>
+Date:   Tue Aug 4 01:12:14 2026 +0800
+
+    fix: correct SQLAlchemy 2.0 Optional type annotations for nullable columns
+
+diff --git a/backend/app/models/announcement.py b/backend/app/models/announcement.py
+index 1be37b1..a5c4666 100644
+--- a/backend/app/models/announcement.py
++++ b/backend/app/models/announcement.py
+@@ -1,7 +1,7 @@
+ from datetime import datetime, timezone
+ from typing import Optional
+ 
+-from sqlalchemy import String, Integer, DateTime, ForeignKey, Text, Enum
++from sqlalchemy import String, Integer, DateTime, ForeignKey, Text
+ from sqlalchemy.orm import Mapped, mapped_column
+ 
+ from app.core.db import Base
+@@ -13,15 +13,15 @@ class Announcement(Base):
+     id: Mapped[int] = mapped_column(primary_key=True)
+     title: Mapped[str] = mapped_column(String(256), nullable=False)
+     content: Mapped[str] = mapped_column(Text, nullable=False)
+-    summary: Mapped[str] = mapped_column(String(512), nullable=True)
+-    cover_image: Mapped[str] = mapped_column(String(255), nullable=True)
++    summary: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
++    cover_image: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+     category_id: Mapped[int] = mapped_column(ForeignKey("announcement_category.id"), nullable=False)
+     publisher_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
+     priority: Mapped[str] = mapped_column(String(16), default="NORMAL")
+     status: Mapped[str] = mapped_column(String(16), default="PUBLISHED")
+     scope_type: Mapped[str] = mapped_column(String(16), default="ALL")
+-    effective_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+-    expiry_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
++    effective_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
++    expiry_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+     is_comment_enabled: Mapped[bool] = mapped_column(default=True)
+     view_count: Mapped[int] = mapped_column(Integer, default=0)
+     created_at: Mapped[datetime] = mapped_column(
+diff --git a/backend/app/models/department.py b/backend/app/models/department.py
+index fd3641b..1823f3e 100644
+--- a/backend/app/models/department.py
++++ b/backend/app/models/department.py
+@@ -1,3 +1,5 @@
++from typing import Optional
++
+ from sqlalchemy import String, Integer, ForeignKey
+ from sqlalchemy.orm import Mapped, mapped_column
+ 
+@@ -10,6 +12,6 @@ class Department(Base):
+     id: Mapped[int] = mapped_column(primary_key=True)
+     name: Mapped[str] = mapped_column(String(128), nullable=False)
+     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+-    parent_id: Mapped[int] = mapped_column(ForeignKey("department.id"), nullable=True)
+-    path: Mapped[str] = mapped_column(String(255), nullable=True)
++    parent_id: Mapped[Optional[int]] = mapped_column(ForeignKey("department.id"), nullable=True)
++    path: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+     status: Mapped[int] = mapped_column(Integer, default=1)
+diff --git a/backend/app/models/read_record.py b/backend/app/models/read_record.py
+index 01804d6..f816dc5 100644
+--- a/backend/app/models/read_record.py
++++ b/backend/app/models/read_record.py
+@@ -1,4 +1,5 @@
+ from datetime import datetime, timezone
++from typing import Optional
+ 
+ from sqlalchemy import String, Integer, DateTime, ForeignKey, UniqueConstraint
+ from sqlalchemy.orm import Mapped, mapped_column
+@@ -16,7 +17,7 @@ class ReadRecord(Base):
+     announcement_id: Mapped[int] = mapped_column(ForeignKey("announcement.id"), nullable=False)
+     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
+     read_status: Mapped[str] = mapped_column(String(16), default="UNREAD")
+-    read_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
++    read_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+     created_at: Mapped[datetime] = mapped_column(
+         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+     )
+diff --git a/backend/app/models/role.py b/backend/app/models/role.py
+index 087ae2d..903abda 100644
+--- a/backend/app/models/role.py
++++ b/backend/app/models/role.py
+@@ -1,4 +1,4 @@
+-from typing import List
++from typing import List, Optional
+ 
+ from sqlalchemy import String, Integer
+ from sqlalchemy.orm import Mapped, mapped_column, relationship
+@@ -12,7 +12,7 @@ class Role(Base):
+     id: Mapped[int] = mapped_column(primary_key=True)
+     name: Mapped[str] = mapped_column(String(64), nullable=False)
+     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+-    description: Mapped[str] = mapped_column(String(255), nullable=True)
++    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+     status: Mapped[int] = mapped_column(Integer, default=1)
+ 
+     users: Mapped[List["User"]] = relationship(
+diff --git a/backend/app/models/user.py b/backend/app/models/user.py
+index ce76c94..8af541d 100644
+--- a/backend/app/models/user.py
++++ b/backend/app/models/user.py
+@@ -1,5 +1,5 @@
+ from datetime import datetime, timezone
+-from typing import List
++from typing import List, Optional
+ 
+ from sqlalchemy import String, Integer, DateTime, ForeignKey, Table, Column
+ from sqlalchemy.orm import Mapped, mapped_column, relationship
+@@ -20,11 +20,11 @@ class User(Base):
+     id: Mapped[int] = mapped_column(primary_key=True)
+     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+     password: Mapped[str] = mapped_column(String(255), nullable=False)
+-    real_name: Mapped[str] = mapped_column(String(64), nullable=True)
+-    email: Mapped[str] = mapped_column(String(128), nullable=True)
+-    phone: Mapped[str] = mapped_column(String(32), nullable=True)
+-    avatar_url: Mapped[str] = mapped_column(String(255), nullable=True)
+-    department_id: Mapped[int] = mapped_column(ForeignKey("department.id"), nullable=True)
++    real_name: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
++    email: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
++    phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
++    avatar_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
++    department_id: Mapped[Optional[int]] = mapped_column(ForeignKey("department.id"), nullable=True)
+     status: Mapped[int] = mapped_column(Integer, default=1)
+     created_at: Mapped[datetime] = mapped_column(
+         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
