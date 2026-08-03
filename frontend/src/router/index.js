@@ -5,6 +5,9 @@ import LoginView from '@/views/login/LoginView.vue';
 const routes = [
   { path: '/login', name: 'Login', component: LoginView },
   { path: '/', redirect: '/announcements' },
+  { path: '/announcements', component: () => import('@/views/announcement/AnnouncementListView.vue') },
+  { path: '/announcements/create', component: () => import('@/views/announcement/AnnouncementFormView.vue') },
+  { path: '/announcements/:id', component: () => import('@/views/announcement/AnnouncementDetailView.vue') },
   { path: '/categories', component: () => import('@/views/category/CategoryListView.vue') },
 ];
 
