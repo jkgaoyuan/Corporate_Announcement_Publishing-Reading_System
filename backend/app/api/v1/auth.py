@@ -4,4 +4,4 @@ router = APIRouter()
 
 @router.post("/login")
 async def login_placeholder():
-    return {"msg": "ok"}
+    return {"code": 200, "message": "ok", "data": None}
