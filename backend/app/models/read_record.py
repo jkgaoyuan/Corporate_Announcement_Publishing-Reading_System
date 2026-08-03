@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Optional
 
 from sqlalchemy import String, Integer, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -16,7 +17,7 @@ class ReadRecord(Base):
     announcement_id: Mapped[int] = mapped_column(ForeignKey("announcement.id"), nullable=False)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), nullable=False)
     read_status: Mapped[str] = mapped_column(String(16), default="UNREAD")
-    read_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+    read_time: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

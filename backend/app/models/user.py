@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import String, Integer, DateTime, ForeignKey, Table, Column
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -20,11 +20,11 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     password: Mapped[str] = mapped_column(String(255), nullable=False)
-    real_name: Mapped[str] = mapped_column(String(64), nullable=True)
-    email: Mapped[str] = mapped_column(String(128), nullable=True)
-    phone: Mapped[str] = mapped_column(String(32), nullable=True)
-    avatar_url: Mapped[str] = mapped_column(String(255), nullable=True)
-    department_id: Mapped[int] = mapped_column(ForeignKey("department.id"), nullable=True)
+    real_name: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    email: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    avatar_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    department_id: Mapped[Optional[int]] = mapped_column(ForeignKey("department.id"), nullable=True)
     status: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
