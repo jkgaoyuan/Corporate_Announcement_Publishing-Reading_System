@@ -1,17 +1,22 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { useAuthStore } from '@/store/auth.js';
+import LoginView from '@/views/login/LoginView.vue';
 
 const routes = [
-  {
-    path: '/',
-    component: {
-      template: '<div><h1>公司公告发布与阅读系统</h1><p>Frontend is running</p></div>',
-    },
-  },
+  { path: '/login', name: 'Login', component: LoginView },
+  { path: '/', redirect: '/announcements' },
 ];
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+});
+
+router.beforeEach((to) => {
+  const authStore = useAuthStore();
+  if (to.path !== '/login' && !authStore.token) {
+    return '/login';
+  }
 });
 
 export default router;
