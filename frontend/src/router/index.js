@@ -5,6 +5,7 @@ import LoginView from '@/views/login/LoginView.vue';
 const routes = [
   { path: '/login', name: 'Login', component: LoginView },
   { path: '/', redirect: '/announcements' },
+  { path: '/categories', component: () => import('@/views/category/CategoryListView.vue') },
 ];
 
 const router = createRouter({
