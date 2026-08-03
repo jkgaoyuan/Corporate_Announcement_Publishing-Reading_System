@@ -1,5 +1,3 @@
-from typing import Optional
-
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +19,8 @@ async def get_current_user(
     token_data = decode_access_token(token)
     user = await user_crud.get_by_username(db, username=token_data.sub)
     if user is None:
+        raise credentials_exception
+    if user.status != 1:
         raise credentials_exception
     return user
 

@@ -1,4 +1,3 @@
-import secrets
 from typing import List, Optional, Union
 
 from pydantic import AnyHttpUrl, field_validator
@@ -8,7 +7,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Corporate Announcement System"
     BACKEND_CORS_ORIGINS: List[AnyHttpUrl] = []
-    SECRET_KEY: str = secrets.token_urlsafe(32)
+    SECRET_KEY: str = "change-me-in-production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     DATABASE_URL: str = "postgresql+asyncpg://dev_user:dev_pass@localhost:5432/announcement_db"

@@ -21,6 +21,7 @@ class CRUDUser(CRUDBase[User, UserCreate, UserCreate]):
             real_name=obj_in.real_name,
             email=obj_in.email,
             phone=obj_in.phone,
+            avatar_url=obj_in.avatar_url,
             department_id=obj_in.department_id,
             status=obj_in.status,
         )

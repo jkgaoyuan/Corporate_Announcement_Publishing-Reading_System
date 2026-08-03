@@ -5,16 +5,12 @@ from fastapi import HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
-from pydantic import BaseModel
 
 from app.core.config import settings
+from app.schemas.auth import TokenPayload
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
-
-
-class TokenData(BaseModel):
-    sub: Optional[str] = None
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -35,7 +31,7 @@ def create_access_token(subject: Union[str, int], expires_delta: Optional[timede
     return encoded_jwt
 
 
-def decode_access_token(token: str) -> TokenData:
+def decode_access_token(token: str) -> TokenPayload:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -46,7 +42,7 @@ def decode_access_token(token: str) -> TokenData:
         username: str = payload.get("sub")
         if username is None:
             raise credentials_exception
-        token_data = TokenData(sub=username)
+        token_data = TokenPayload(sub=username)
     except JWTError:
         raise credentials_exception
     return token_data
