@@ -18,7 +18,6 @@ def build_department_tree(departments: List[Department]) -> List[DepartmentOut]:
     roots: List[DepartmentOut] = []
     for dept in departments:
         dto = DepartmentOut.model_validate(dept)
-        dto.children = []
         dept_map[dept.id] = dto
     for dept in departments:
         dto = dept_map[dept.id]
