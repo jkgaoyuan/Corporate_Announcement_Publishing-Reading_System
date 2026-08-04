@@ -58,6 +58,17 @@ class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUp
         )
         return result.scalars().all(), total
 
+    async def get_latest(
+        self, db: AsyncSession, *, limit: int = 5
+    ) -> List[Announcement]:
+        result = await db.execute(
+            select(Announcement)
+            .where(Announcement.status == "PUBLISHED")
+            .order_by(desc(Announcement.created_at))
+            .limit(limit)
+        )
+        return result.scalars().all()
+
     async def get_by_category(
         self, db: AsyncSession, *, category_id: int
     ) -> List[Announcement]:

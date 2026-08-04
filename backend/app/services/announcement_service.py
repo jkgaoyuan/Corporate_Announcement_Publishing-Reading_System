@@ -86,6 +86,12 @@ class AnnouncementService:
         )
         return [await self._to_list_out(db, ann) for ann in announcements], total
 
+    async def get_latest(
+        self, db: AsyncSession, *, limit: int = 5
+    ) -> List[AnnouncementListOut]:
+        announcements = await announcement_crud.get_latest(db, limit=limit)
+        return [await self._to_list_out(db, ann) for ann in announcements]
+
     async def get_by_id(self, db: AsyncSession, *, id: int) -> AnnouncementOut:
         announcement = await announcement_crud.get(db, id)
         if not announcement:

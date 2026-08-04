@@ -15,7 +15,43 @@
 
 <script setup>
 import { useRoute } from 'vue-router';
+import { onMounted, onUnmounted, ref } from 'vue';
+import { ElNotification } from 'element-plus';
+import { getLatestAnnouncements } from '@/api/announcement.js';
+
 const $route = useRoute();
+const seenIds = ref(new Set());
+let pollTimer = null;
+
+const checkNewAnnouncements = async () => {
+  try {
+    const res = await getLatestAnnouncements(5);
+    if (res.code !== 200 || !res.data) return;
+    const items = res.data;
+    for (const item of items) {
+      if (!seenIds.value.has(item.id)) {
+        seenIds.value.add(item.id);
+        ElNotification({
+          title: '新公告',
+          message: item.title,
+          type: 'info',
+          duration: 5000,
+        });
+      }
+    }
+  } catch {
+    // ignore polling errors
+  }
+};
+
+onMounted(() => {
+  checkNewAnnouncements();
+  pollTimer = setInterval(checkNewAnnouncements, 60000);
+});
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer);
+});
 </script>
 
 <style>

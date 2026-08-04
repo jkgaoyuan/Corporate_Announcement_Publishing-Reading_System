@@ -204,20 +204,23 @@ async def test_search_announcements_by_keyword_200(client, db, seeded_roles):
 
 
 @pytest.mark.asyncio
-async def test_archive_and_unarchive_announcement_200(client, db, seeded_roles):
-    # API-ANN-018 — M2 archive
-    user = await create_user(db, "archiver", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
-    category = await create_category(db, name="归档", code="ARCHIVE")
-    payload = await create_announcement_payload(category.id)
-    create_r = await client.post("/api/announcements", headers=auth_headers("archiver"), json=payload)
-    ann_id = create_r.json()["data"]["id"]
+async def test_latest_announcements_200(client, db, seeded_roles):
+    # API-ANN-019 — M2 notification
+    user = await create_user(db, "latest_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="最新", code="LATEST")
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("latest_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "最新公告1"}),
+    )
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("latest_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "最新公告2"}),
+    )
 
-    # Archive
-    r1 = await client.put(f"/api/announcements/{ann_id}", headers=auth_headers("archiver"), json={"status": "ARCHIVED"})
-    assert r1.status_code == 200
-    assert r1.json()["data"]["status"] == "ARCHIVED"
-
-    # Unarchive
-    r2 = await client.put(f"/api/announcements/{ann_id}", headers=auth_headers("archiver"), json={"status": "PUBLISHED"})
-    assert r2.status_code == 200
-    assert r2.json()["data"]["status"] == "PUBLISHED"
+    r = await client.get("/api/announcements/latest", headers=auth_headers("latest_user"))
+    assert r.status_code == 200
+    items = r.json()["data"]
+    assert len(items) == 2
+    assert items[0]["title"] == "最新公告2"

@@ -61,6 +61,16 @@ async def update_announcement(
     return ApiResponse.success(announcement)
 
 
+@router.get("/latest", response_model=ApiResponse[List[AnnouncementListOut]])
+async def latest_announcements(
+    limit: int = Query(5, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    announcements = await announcement_service.get_latest(db, limit=limit)
+    return ApiResponse.success(announcements)
+
+
 @router.get("/{announcement_id}/attachments", response_model=ApiResponse[List[AttachmentListOut]])
 async def list_attachments(
     announcement_id: int,
