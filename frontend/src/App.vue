@@ -5,6 +5,8 @@
         <el-menu-item index="/announcements">公告列表</el-menu-item>
         <el-menu-item index="/announcements/create">发布公告</el-menu-item>
         <el-menu-item index="/categories">分类管理</el-menu-item>
+        <el-menu-item index="/statistics">统计看板</el-menu-item>
+        <el-menu-item index="/system/audit-logs">审计日志</el-menu-item>
       </el-menu>
     </el-aside>
     <el-main>

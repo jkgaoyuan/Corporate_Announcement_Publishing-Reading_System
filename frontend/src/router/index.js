@@ -9,6 +9,8 @@ const routes = [
   { path: '/announcements/create', component: () => import('@/views/announcement/AnnouncementFormView.vue') },
   { path: '/announcements/:id', component: () => import('@/views/announcement/AnnouncementDetailView.vue') },
   { path: '/categories', component: () => import('@/views/category/CategoryListView.vue') },
+  { path: '/statistics', component: () => import('@/views/statistics/StatisticsDashboardView.vue') },
+  { path: '/system/audit-logs', component: () => import('@/views/system/AuditLogView.vue') },
 ];
 
 const router = createRouter({
