@@ -1,93 +1,134 @@
 <template>
-  <el-card>
-    <template #header>
-      <div class="card-header">
-        <span>发布公告</span>
-      </div>
-    </template>
-
-    <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-      <el-form-item label="标题" prop="title">
-        <el-input v-model="form.title" placeholder="请输入公告标题" />
-      </el-form-item>
-
-      <el-form-item label="分类" prop="category_id">
-        <el-select v-model="form.category_id" placeholder="请选择分类" style="width: 100%">
-          <el-option
-            v-for="cat in categories"
-            :key="cat.id"
-            :label="cat.name"
-            :value="cat.id"
-          />
-        </el-select>
-      </el-form-item>
-
-      <el-form-item label="内容" prop="content">
-        <RichTextEditor v-model="form.content" placeholder="请输入公告内容" />
-      </el-form-item>
-
-      <el-form-item label="优先级">
-        <el-radio-group v-model="form.priority">
-          <el-radio label="NORMAL">普通</el-radio>
-          <el-radio label="URGENT">紧急</el-radio>
-          <el-radio label="TOP">置顶</el-radio>
-        </el-radio-group>
-      </el-form-item>
-
-      <el-form-item label="发布范围">
-        <el-radio-group v-model="form.scope_type">
-          <el-radio label="ALL">全员</el-radio>
-          <el-radio label="DEPARTMENT">本部门</el-radio>
-        </el-radio-group>
-      </el-form-item>
-
-      <el-form-item label="生效时间">
-        <el-date-picker
-          v-model="form.effective_date"
-          type="datetime"
-          placeholder="选择生效时间"
-          style="width: 100%"
-        />
-      </el-form-item>
-
-      <el-form-item label="过期时间">
-        <el-date-picker
-          v-model="form.expiry_date"
-          type="datetime"
-          placeholder="选择过期时间"
-          style="width: 100%"
-        />
-      </el-form-item>
-
-      <el-form-item label="允许评论">
-        <el-switch v-model="form.is_comment_enabled" />
-      </el-form-item>
-
-      <el-form-item label="附件">
-        <div class="file-input-wrap">
-          <input
-            type="file"
-            multiple
-            ref="fileInput"
-            @change="handleFileChange"
-            style="display: none"
-          />
-          <el-button @click="fileInput?.click()">选择文件</el-button>
-          <div v-if="selectedFiles.length" class="file-list">
-            <div v-for="(file, idx) in selectedFiles" :key="idx" class="file-item">
-              <span>{{ file.name }} ({{ formatSize(file.size) }})</span>
-              <el-button link type="danger" @click="removeFile(idx)">删除</el-button>
-            </div>
-          </div>
+  <div class="announcement-form-page">
+    <!-- 顶部固定操作栏 -->
+    <div class="sticky-header">
+      <div class="header-inner">
+        <span class="header-title">📝 发布公告</span>
+        <div class="header-actions">
+          <el-button size="large" @click="router.back()">取消</el-button>
+          <el-button size="large" type="primary" @click="submitForm" :loading="submitting">
+            发布
+          </el-button>
         </div>
-      </el-form-item>
+      </div>
+    </div>
 
-      <el-form-item>
-        <el-button type="primary" @click="submitForm" :loading="submitting">提交</el-button>
-        <el-button @click="router.back()">取消</el-button>
-      </el-form-item>
-    </el-form>
-  </el-card>
+    <!-- 主体内容 -->
+    <div class="form-body">
+      <el-form :model="form" :rules="rules" ref="formRef" label-width="0">
+        <!-- 编辑区卡片 -->
+        <div class="editor-section">
+          <el-form-item prop="title" class="title-form-item">
+            <input
+              v-model="form.title"
+              type="text"
+              class="blog-title-input"
+              placeholder="请输入公告标题"
+              maxlength="256"
+            />
+            <div class="title-border" />
+          </el-form-item>
+
+          <el-form-item prop="content" class="content-form-item">
+            <RichTextEditor v-model="form.content" placeholder="请输入公告内容..." />
+          </el-form-item>
+        </div>
+
+        <!-- 设置面板 -->
+        <el-card class="settings-panel" shadow="never">
+          <template #header>
+            <div class="settings-header">
+              <span>⚙️ 更多设置</span>
+            </div>
+          </template>
+
+          <el-row :gutter="20">
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="分类" prop="category_id" label-width="80px">
+                <el-select v-model="form.category_id" placeholder="请选择分类" style="width: 100%">
+                  <el-option
+                    v-for="cat in categories"
+                    :key="cat.id"
+                    :label="cat.name"
+                    :value="cat.id"
+                  />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="优先级" label-width="80px">
+                <el-radio-group v-model="form.priority">
+                  <el-radio label="NORMAL">普通</el-radio>
+                  <el-radio label="URGENT">紧急</el-radio>
+                  <el-radio label="TOP">置顶</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="20">
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="生效时间" label-width="80px">
+                <el-date-picker
+                  v-model="form.effective_date"
+                  type="datetime"
+                  placeholder="选择生效时间"
+                  style="width: 100%"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="过期时间" label-width="80px">
+                <el-date-picker
+                  v-model="form.expiry_date"
+                  type="datetime"
+                  placeholder="选择过期时间"
+                  style="width: 100%"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row :gutter="20">
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="发布范围" label-width="80px">
+                <el-radio-group v-model="form.scope_type">
+                  <el-radio label="ALL">全员</el-radio>
+                  <el-radio label="DEPARTMENT">本部门</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :sm="12">
+              <el-form-item label="允许评论" label-width="80px">
+                <el-switch v-model="form.is_comment_enabled" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-form-item label="附件" label-width="80px">
+            <div class="file-input-wrap">
+              <input
+                type="file"
+                multiple
+                ref="fileInput"
+                @change="handleFileChange"
+                style="display: none"
+              />
+              <el-button @click="fileInput?.click()" size="small">
+                📎 选择文件
+              </el-button>
+              <div v-if="selectedFiles.length" class="file-list">
+                <div v-for="(file, idx) in selectedFiles" :key="idx" class="file-item">
+                  <span>{{ file.name }} ({{ formatSize(file.size) }})</span>
+                  <el-button link type="danger" size="small" @click="removeFile(idx)">删除</el-button>
+                </div>
+              </div>
+            </div>
+          </el-form-item>
+        </el-card>
+      </el-form>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -176,7 +217,6 @@ const submitForm = async () => {
     const res = await createAnnouncement(payload);
     if (res.code === 200) {
       const annId = res.data.id;
-      // Upload attachments if any
       if (selectedFiles.value.length > 0) {
         for (const file of selectedFiles.value) {
           try {
@@ -204,27 +244,138 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.card-header {
+.announcement-form-page {
+  background: #f5f7fa;
+  min-height: 100vh;
+}
+
+/* 顶部固定栏 */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  background: #fff;
+  border-bottom: 1px solid #e4e7ed;
+  padding: 12px 24px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.header-inner {
+  max-width: 900px;
+  margin: 0 auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
+.header-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+}
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* 主体区域 */
+.form-body {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* 编辑区 */
+.editor-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 40px 48px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+/* 标题输入 */
+.title-form-item {
+  margin-bottom: 24px;
+}
+.title-form-item :deep(.el-form-item__content) {
+  display: block;
+}
+.blog-title-input {
+  width: 100%;
+  font-size: 28px;
+  font-weight: 600;
+  color: #303133;
+  border: none;
+  outline: none;
+  padding: 8px 0;
+  background: transparent;
+  line-height: 1.4;
+}
+.blog-title-input::placeholder {
+  color: #c0c4cc;
+  font-weight: 400;
+}
+.title-border {
+  height: 1px;
+  background: #e4e7ed;
+  margin-top: 8px;
+  transition: background 0.3s;
+}
+.blog-title-input:focus + .title-border {
+  background: #409eff;
+}
+
+/* 内容编辑器 */
+.content-form-item {
+  margin-bottom: 0;
+}
+.content-form-item :deep(.el-form-item__content) {
+  display: block;
+}
+
+/* 设置面板 */
+.settings-panel {
+  border-radius: 8px;
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #303133;
+}
+
+/* 附件列表 */
 .file-input-wrap {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 .file-list {
-  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .file-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 4px 8px;
+  padding: 6px 12px;
   background: #f5f7fa;
   border-radius: 4px;
-  margin-bottom: 4px;
   font-size: 13px;
+  color: #606266;
+}
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .editor-section {
+    padding: 24px;
+  }
+  .blog-title-input {
+    font-size: 22px;
+  }
+  .form-body {
+    padding: 16px;
+  }
 }
 </style>
