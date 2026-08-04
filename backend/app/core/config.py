@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://dev_user:dev_pass@localhost:5432/announcement_db"
     FIRST_SUPERUSER: Optional[str] = None
     FIRST_SUPERUSER_PASSWORD: Optional[str] = None
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod

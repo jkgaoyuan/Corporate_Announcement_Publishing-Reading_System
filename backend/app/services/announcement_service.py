@@ -6,9 +6,11 @@ from app.crud.announcement import announcement_crud
 from app.crud.category import category_crud
 from app.crud.read_record import read_record_crud
 from app.crud.user import user_crud
+from app.crud.attachment import attachment_crud
 from app.models.announcement import Announcement
 from app.models.user import User
 from app.schemas.announcement import AnnouncementCreate, AnnouncementOut, AnnouncementListOut
+from app.schemas.attachment import AttachmentListOut
 
 
 class AnnouncementService:
@@ -84,9 +86,11 @@ class AnnouncementService:
     async def _to_out(self, db: AsyncSession, announcement: Announcement) -> AnnouncementOut:
         category = await category_crud.get(db, id=announcement.category_id)
         publisher = await user_crud.get(db, id=announcement.publisher_id)
+        attachments = await attachment_crud.get_by_announcement(db, announcement_id=announcement.id)
         data = AnnouncementOut.model_validate(announcement)
         data.category_name = category.name if category else None
         data.publisher_real_name = publisher.real_name if publisher else None
+        data.attachments = [AttachmentListOut.model_validate(att) for att in attachments]
         return data
 
     async def _to_list_out(

@@ -21,6 +21,16 @@
       {{ announcement.summary }}
     </div>
 
+    <div class="attachments" v-if="announcement.attachments?.length">
+      <h4>附件</h4>
+      <ul>
+        <li v-for="att in announcement.attachments" :key="att.id">
+          <a :href="downloadUrl(att.id)" target="_blank">{{ att.original_filename }}</a>
+          <span class="file-size">({{ formatSize(att.file_size) }})</span>
+        </li>
+      </ul>
+    </div>
+
     <el-divider />
 
     <el-button @click="router.back()">返回</el-button>
@@ -54,6 +64,18 @@ const sanitizedContent = computed(() => {
     ALLOWED_ATTR: ['href', 'title', 'src', 'alt', 'class', 'style', 'target'],
   });
 });
+
+const downloadUrl = (attachmentId) => {
+  const base = import.meta.env.VITE_API_BASE_URL || '';
+  return `${base}/api/attachments/${attachmentId}/download`;
+};
+
+const formatSize = (size) => {
+  if (!size) return '0 B';
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / (1024 * 1024)).toFixed(1) + ' MB';
+};
 
 const fetchAnnouncement = async () => {
   loading.value = true;
@@ -100,5 +122,32 @@ onMounted(async () => {
 .content {
   line-height: 1.8;
   font-size: 15px;
+}
+.attachments {
+  margin: 16px 0;
+}
+.attachments h4 {
+  margin-bottom: 8px;
+  font-size: 16px;
+}
+.attachments ul {
+  list-style: none;
+  padding: 0;
+}
+.attachments li {
+  padding: 6px 0;
+  font-size: 14px;
+}
+.attachments a {
+  color: #409eff;
+  text-decoration: none;
+}
+.attachments a:hover {
+  text-decoration: underline;
+}
+.file-size {
+  color: #999;
+  margin-left: 8px;
+  font-size: 12px;
 }
 </style>

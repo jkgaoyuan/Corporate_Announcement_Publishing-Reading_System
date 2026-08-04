@@ -1,11 +1,13 @@
 from typing import List
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_db, get_current_user, require_role
 from app.models.user import User
 from app.schemas.announcement import AnnouncementCreate, AnnouncementListOut, AnnouncementOut
+from app.schemas.attachment import AttachmentListOut, AttachmentOut
 from app.schemas.common import ApiResponse
 from app.services.announcement_service import announcement_service
+from app.services.attachment_service import attachment_service
 
 router = APIRouter()
 
@@ -36,6 +38,16 @@ async def list_announcements(
     })
 
 
+@router.get("/{announcement_id}/attachments", response_model=ApiResponse[List[AttachmentListOut]])
+async def list_attachments(
+    announcement_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    attachments = await attachment_service.list_by_announcement(db, announcement_id=announcement_id)
+    return ApiResponse.success(attachments)
+
+
 @router.get("/{id}", response_model=ApiResponse[AnnouncementOut])
 async def get_announcement(
     id: int,
@@ -44,3 +56,16 @@ async def get_announcement(
 ):
     announcement = await announcement_service.get_by_id(db, id=id)
     return ApiResponse.success(announcement)
+
+
+@router.post("/{announcement_id}/attachments", response_model=ApiResponse[AttachmentOut])
+async def upload_attachment(
+    announcement_id: int,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("ROLE_DEPT_ADMIN", "ROLE_SYS_ADMIN")),
+):
+    attachment = await attachment_service.upload(
+        db, announcement_id=announcement_id, file=file, current_user=current_user
+    )
+    return ApiResponse.success(attachment)

@@ -63,6 +63,25 @@
         <el-switch v-model="form.is_comment_enabled" />
       </el-form-item>
 
+      <el-form-item label="附件">
+        <div class="file-input-wrap">
+          <input
+            type="file"
+            multiple
+            ref="fileInput"
+            @change="handleFileChange"
+            style="display: none"
+          />
+          <el-button @click="fileInput?.click()">选择文件</el-button>
+          <div v-if="selectedFiles.length" class="file-list">
+            <div v-for="(file, idx) in selectedFiles" :key="idx" class="file-item">
+              <span>{{ file.name }} ({{ formatSize(file.size) }})</span>
+              <el-button link type="danger" @click="removeFile(idx)">删除</el-button>
+            </div>
+          </div>
+        </div>
+      </el-form-item>
+
       <el-form-item>
         <el-button type="primary" @click="submitForm" :loading="submitting">提交</el-button>
         <el-button @click="router.back()">取消</el-button>
@@ -77,12 +96,15 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { createAnnouncement } from '@/api/announcement.js';
 import { getCategories } from '@/api/category.js';
+import { uploadAttachment } from '@/api/attachment.js';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 
 const router = useRouter();
 const formRef = ref(null);
+const fileInput = ref(null);
 const submitting = ref(false);
 const categories = ref([]);
+const selectedFiles = ref([]);
 
 const form = reactive({
   title: '',
@@ -99,6 +121,22 @@ const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
   category_id: [{ required: true, message: '请选择分类', trigger: 'change' }],
   content: [{ required: true, message: '请输入内容', trigger: 'change' }],
+};
+
+const handleFileChange = (e) => {
+  const files = Array.from(e.target.files || []);
+  selectedFiles.value.push(...files);
+  e.target.value = '';
+};
+
+const removeFile = (idx) => {
+  selectedFiles.value.splice(idx, 1);
+};
+
+const formatSize = (size) => {
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / (1024 * 1024)).toFixed(1) + ' MB';
 };
 
 const fetchCategories = async () => {
@@ -137,6 +175,17 @@ const submitForm = async () => {
 
     const res = await createAnnouncement(payload);
     if (res.code === 200) {
+      const annId = res.data.id;
+      // Upload attachments if any
+      if (selectedFiles.value.length > 0) {
+        for (const file of selectedFiles.value) {
+          try {
+            await uploadAttachment(annId, file);
+          } catch (err) {
+            ElMessage.warning(`${file.name} 上传失败`);
+          }
+        }
+      }
       ElMessage.success('发布成功');
       router.push('/announcements');
     } else {
@@ -159,5 +208,23 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.file-input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.file-list {
+  margin-top: 8px;
+}
+.file-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 8px;
+  background: #f5f7fa;
+  border-radius: 4px;
+  margin-bottom: 4px;
+  font-size: 13px;
 }
 </style>

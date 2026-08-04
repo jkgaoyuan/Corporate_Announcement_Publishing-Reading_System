@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field
+from app.schemas.attachment import AttachmentListOut
 
 
 class AnnouncementBase(BaseModel):
@@ -46,6 +47,7 @@ class AnnouncementOut(AnnouncementBase):
     updated_at: datetime
     category_name: Optional[str] = None
     publisher_real_name: Optional[str] = None
+    attachments: List[AttachmentListOut] = []
 
 
 class AnnouncementListOut(BaseModel):
