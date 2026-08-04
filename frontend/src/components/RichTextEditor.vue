@@ -60,12 +60,29 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.rich-text-editor {
+  width: 100%;
+  box-sizing: border-box;
+}
+.rich-text-editor :deep(.ql-toolbar) {
+  border-radius: 4px 4px 0 0;
+  border-color: #dcdfe6;
+  background: #f5f7fa;
+}
 .rich-text-editor :deep(.ql-container) {
-  min-height: 200px;
+  min-height: 400px;
+  border-radius: 0 0 4px 4px;
+  border-color: #dcdfe6;
+  background: #fff;
 }
 .rich-text-editor :deep(.ql-editor) {
-  min-height: 200px;
+  min-height: 400px;
   font-size: 14px;
   line-height: 1.8;
+  padding: 12px 15px;
+}
+.rich-text-editor :deep(.ql-editor.ql-blank::before) {
+  font-style: normal;
+  color: #a8abb2;
 }
 </style>
