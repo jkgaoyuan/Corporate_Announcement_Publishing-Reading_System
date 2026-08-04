@@ -134,18 +134,7 @@
 
   ## 📋 最近进度
 
-**2026-08-04 13:15** — M2 全部 8 项功能开发完成并提交，后端 67 passed + 前端 22 passed。
-- M2-1 富文本编辑器（Quill + DOMPurify）
-- M2-2 附件上传/下载（本地存储 + multipart）
-- M2-3 评论系统（嵌套回复 + 开关控制）
-- M2-4 搜索功能（keyword/category/priority）
-- M2-5 置顶公告（TOP 优先排序）
-- M2-6 归档功能（status ARCHIVED/PUBLISHED）
-- M2-7 阅读统计（read_count/total/read_rate）
-- M2-8 弹窗通知（60s 轮询 + ElNotification）
-- 会话文件：`.claude/sessions/2026-08-04-1315.md`
-
-  **2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
+**2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
 - 后端：auth / announcement / category / read_record / unauthorized / e2e 共 50 条
 - 前端：api request / auth store / router / AnnouncementListView 共 15 条
 - 修复了 3 个测试暴露的问题：title min_length、password 长度、pagination 断言笔误
@@ -157,11 +146,16 @@
   - 建议补全 auth + announcement + read_record 核心路径测试后再进入 M2
   - 会话文件：`.claude/sessions/2026-08-04-1545.md`
 
-  **2026-08-04 00:18** — 后端技术栈从 Java/Spring Boot 迁移至 Python/FastAPI，全部设计文档与里程碑计划已同步更新。
-  - 删除旧 Java 脚手架 (`backend/`)
-  - 更新 PRD/PROJECT_DOCS/ARCHITECTURE/TASKS/RISKS 为 Python 技术栈
-  - 重写 M1/M2/M3 实现计划（子代理并行完成），后端代码全部改为 FastAPI + SQLAlchemy 2.0 async + Alembic
-  - 会话文件：`.claude/sessions/2026-08-04-0018.md`
+**2026-08-04 13:15** — M2 全部 8 项功能开发完成并提交，后端 67 passed + 前端 22 passed。
+- M2-1 富文本编辑器（Quill + DOMPurify）
+- M2-2 附件上传/下载（本地存储 + multipart）
+- M2-3 评论系统（嵌套回复 + 开关控制）
+- M2-4 搜索功能（keyword/category/priority）
+- M2-5 置顶公告（TOP 优先排序）
+- M2-6 归档功能（status ARCHIVED/PUBLISHED）
+- M2-7 阅读统计（read_count/total/read_rate）
+- M2-8 弹窗通知（60s 轮询 + ElNotification）
+- 会话文件：`.claude/sessions/2026-08-04-1315.md`
 
   ---
   四、滚动待办池（CLAUDE.md 中维护，跨会话累积）
@@ -173,7 +167,6 @@
   | ID | 事项 | 优先级 | 状态 | 引入会话 | 备注 |
   |----|------|--------|------|----------|------|
   | T15 | Docker compose 端到端走查 | P1 | [ ] | 2026-07-26 | 创建任务→拖拽→意见→统计 |
-  | T17 | M2 功能开发 | P0 | [x] | 2026-08-04 | 富文本、附件、评论、搜索、置顶、归档、统计、弹窗 |
   
   
 
