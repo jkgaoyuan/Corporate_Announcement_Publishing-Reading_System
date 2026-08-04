@@ -9,7 +9,7 @@ from app.crud.user import user_crud
 from app.crud.attachment import attachment_crud
 from app.models.announcement import Announcement
 from app.models.user import User
-from app.schemas.announcement import AnnouncementCreate, AnnouncementOut, AnnouncementListOut
+from app.schemas.announcement import AnnouncementCreate, AnnouncementOut, AnnouncementListOut, AnnouncementUpdate
 from app.schemas.attachment import AttachmentListOut
 
 
@@ -94,6 +94,31 @@ class AnnouncementService:
                 detail="Announcement not found",
             )
         announcement.view_count += 1
+        db.add(announcement)
+        await db.commit()
+        await db.refresh(announcement)
+        return await self._to_out(db, announcement)
+
+    async def update(
+        self, db: AsyncSession, *, id: int, obj_in: AnnouncementUpdate, current_user: User
+    ) -> AnnouncementOut:
+        announcement = await announcement_crud.get(db, id)
+        if not announcement:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Announcement not found",
+            )
+        if (
+            current_user.id != announcement.publisher_id
+            and not any(r.code in ("ROLE_SYS_ADMIN", "ROLE_DEPT_ADMIN") for r in current_user.roles)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Permission denied",
+            )
+        update_data = obj_in.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            setattr(announcement, field, value)
         db.add(announcement)
         await db.commit()
         await db.refresh(announcement)

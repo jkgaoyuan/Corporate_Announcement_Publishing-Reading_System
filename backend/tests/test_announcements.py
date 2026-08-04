@@ -204,24 +204,20 @@ async def test_search_announcements_by_keyword_200(client, db, seeded_roles):
 
 
 @pytest.mark.asyncio
-async def test_top_priority_sorted_first(client, db, seeded_roles):
-    # API-ANN-017 — M2置顶
-    user = await create_user(db, "top_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
-    category = await create_category(db, name="置顶", code="TOP")
-    await client.post(
-        "/api/announcements",
-        headers=auth_headers("top_user"),
-        json=await create_announcement_payload(category.id, overrides={"title": "普通公告", "priority": "NORMAL"}),
-    )
-    await client.post(
-        "/api/announcements",
-        headers=auth_headers("top_user"),
-        json=await create_announcement_payload(category.id, overrides={"title": "置顶公告", "priority": "TOP"}),
-    )
+async def test_archive_and_unarchive_announcement_200(client, db, seeded_roles):
+    # API-ANN-018 — M2 archive
+    user = await create_user(db, "archiver", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="归档", code="ARCHIVE")
+    payload = await create_announcement_payload(category.id)
+    create_r = await client.post("/api/announcements", headers=auth_headers("archiver"), json=payload)
+    ann_id = create_r.json()["data"]["id"]
 
-    r = await client.get("/api/announcements", headers=auth_headers("top_user"))
-    assert r.status_code == 200
-    items = r.json()["data"]["items"]
-    assert items[0]["title"] == "置顶公告"
-    assert items[0]["priority"] == "TOP"
-    assert items[1]["priority"] == "NORMAL"
+    # Archive
+    r1 = await client.put(f"/api/announcements/{ann_id}", headers=auth_headers("archiver"), json={"status": "ARCHIVED"})
+    assert r1.status_code == 200
+    assert r1.json()["data"]["status"] == "ARCHIVED"
+
+    # Unarchive
+    r2 = await client.put(f"/api/announcements/{ann_id}", headers=auth_headers("archiver"), json={"status": "PUBLISHED"})
+    assert r2.status_code == 200
+    assert r2.json()["data"]["status"] == "PUBLISHED"

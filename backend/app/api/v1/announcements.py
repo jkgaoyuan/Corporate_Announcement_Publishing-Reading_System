@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_db, get_current_user, require_role
 from app.models.user import User
-from app.schemas.announcement import AnnouncementCreate, AnnouncementListOut, AnnouncementOut
+from app.schemas.announcement import AnnouncementCreate, AnnouncementListOut, AnnouncementOut, AnnouncementUpdate
 from app.schemas.attachment import AttachmentListOut, AttachmentOut
 from app.schemas.common import ApiResponse
 from app.services.announcement_service import announcement_service
@@ -48,6 +48,17 @@ async def list_announcements(
         "skip": skip,
         "limit": limit,
     })
+
+
+@router.put("/{id}", response_model=ApiResponse[AnnouncementOut])
+async def update_announcement(
+    id: int,
+    request: AnnouncementUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role("ROLE_DEPT_ADMIN", "ROLE_SYS_ADMIN")),
+):
+    announcement = await announcement_service.update(db, id=id, obj_in=request, current_user=current_user)
+    return ApiResponse.success(announcement)
 
 
 @router.get("/{announcement_id}/attachments", response_model=ApiResponse[List[AttachmentListOut]])

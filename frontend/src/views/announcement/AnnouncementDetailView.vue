@@ -64,6 +64,20 @@
     <el-divider />
 
     <el-button @click="router.back()">返回</el-button>
+    <el-button
+      v-if="announcement.status === 'PUBLISHED'"
+      type="warning"
+      @click="toggleArchive"
+    >
+      归档
+    </el-button>
+    <el-button
+      v-if="announcement.status === 'ARCHIVED'"
+      type="success"
+      @click="toggleArchive"
+    >
+      取消归档
+    </el-button>
   </el-card>
 </template>
 
@@ -72,7 +86,7 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import DOMPurify from 'dompurify';
-import { getAnnouncement } from '@/api/announcement.js';
+import { getAnnouncement, updateAnnouncement } from '@/api/announcement.js';
 import { markAsRead } from '@/api/readRecord.js';
 import { listComments, createComment } from '@/api/comment.js';
 
@@ -158,6 +172,21 @@ const submitComment = async () => {
     ElMessage.error(err || '评论发表失败');
   } finally {
     submittingComment.value = false;
+  }
+};
+
+const toggleArchive = async () => {
+  const newStatus = announcement.value.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED';
+  try {
+    const res = await updateAnnouncement(route.params.id, { status: newStatus });
+    if (res.code === 200) {
+      ElMessage.success(newStatus === 'ARCHIVED' ? '归档成功' : '取消归档成功');
+      announcement.value.status = newStatus;
+    } else {
+      ElMessage.error(res.message || '操作失败');
+    }
+  } catch (err) {
+    ElMessage.error(err || '操作失败');
   }
 };
 
