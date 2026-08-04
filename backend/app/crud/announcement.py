@@ -45,8 +45,16 @@ class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUp
         count_result = await db.execute(count_stmt)
         total = count_result.scalar()
 
+        from sqlalchemy import case
+
+        priority_order = case(
+            (Announcement.priority == "TOP", 0),
+            (Announcement.priority == "URGENT", 1),
+            else_=2,
+        )
+
         result = await db.execute(
-            base_stmt.order_by(desc(Announcement.created_at)).offset(skip).limit(limit)
+            base_stmt.order_by(priority_order, desc(Announcement.created_at)).offset(skip).limit(limit)
         )
         return result.scalars().all(), total
 

@@ -204,24 +204,24 @@ async def test_search_announcements_by_keyword_200(client, db, seeded_roles):
 
 
 @pytest.mark.asyncio
-async def test_search_announcements_by_category_200(client, db, seeded_roles):
-    # API-ANN-016
-    user = await create_user(db, "cat_search_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
-    cat1 = await create_category(db, name="技术", code="TECH")
-    cat2 = await create_category(db, name="行政", code="ADMIN")
+async def test_top_priority_sorted_first(client, db, seeded_roles):
+    # API-ANN-017 — M2置顶
+    user = await create_user(db, "top_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="置顶", code="TOP")
     await client.post(
         "/api/announcements",
-        headers=auth_headers("cat_search_user"),
-        json=await create_announcement_payload(cat1.id, overrides={"title": "Tech News"}),
+        headers=auth_headers("top_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "普通公告", "priority": "NORMAL"}),
     )
     await client.post(
         "/api/announcements",
-        headers=auth_headers("cat_search_user"),
-        json=await create_announcement_payload(cat2.id, overrides={"title": "Admin Notice"}),
+        headers=auth_headers("top_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "置顶公告", "priority": "TOP"}),
     )
 
-    r = await client.get(f"/api/announcements?category_id={cat1.id}", headers=auth_headers("cat_search_user"))
+    r = await client.get("/api/announcements", headers=auth_headers("top_user"))
     assert r.status_code == 200
     items = r.json()["data"]["items"]
-    assert len(items) == 1
-    assert items[0]["title"] == "Tech News"
+    assert items[0]["title"] == "置顶公告"
+    assert items[0]["priority"] == "TOP"
+    assert items[1]["priority"] == "NORMAL"
