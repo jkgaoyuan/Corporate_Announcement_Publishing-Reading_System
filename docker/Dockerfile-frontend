@@ -1,0 +1,18 @@
+# ---------- Build stage ----------
+FROM node:20-alpine AS builder
+
+# 大陆镜像源替换（阿里云）
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
+
+WORKDIR /app
+COPY package*.json ./
+RUN npm config set registry https://registry.npmmirror.com \
+    && npm install
+COPY . .
+RUN npm run build
+
+# ---------- Serve stage ----------
+FROM nginx:alpine
+COPY --from=builder /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]
