@@ -22,8 +22,8 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="内容">
-        <el-input v-model="form.content" type="textarea" :rows="6" placeholder="请输入公告内容" />
+      <el-form-item label="内容" prop="content">
+        <RichTextEditor v-model="form.content" placeholder="请输入公告内容" />
       </el-form-item>
 
       <el-form-item label="优先级">
@@ -77,6 +77,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { createAnnouncement } from '@/api/announcement.js';
 import { getCategories } from '@/api/category.js';
+import RichTextEditor from '@/components/RichTextEditor.vue';
 
 const router = useRouter();
 const formRef = ref(null);
@@ -97,6 +98,7 @@ const form = reactive({
 const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
   category_id: [{ required: true, message: '请选择分类', trigger: 'change' }],
+  content: [{ required: true, message: '请输入内容', trigger: 'change' }],
 };
 
 const fetchCategories = async () => {

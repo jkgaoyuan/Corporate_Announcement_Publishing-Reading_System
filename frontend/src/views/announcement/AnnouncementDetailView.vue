@@ -14,8 +14,8 @@
 
     <el-divider />
 
-    <div class="content" v-if="announcement.content">
-      <div v-html="announcement.content" />
+    <div class="content" v-if="sanitizedContent">
+      <div v-html="sanitizedContent" />
     </div>
     <div class="content" v-else-if="announcement.summary">
       {{ announcement.summary }}
@@ -28,9 +28,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import DOMPurify from 'dompurify';
 import { getAnnouncement } from '@/api/announcement.js';
 import { markAsRead } from '@/api/readRecord.js';
 
@@ -38,6 +39,21 @@ const route = useRoute();
 const router = useRouter();
 const announcement = ref({});
 const loading = ref(false);
+
+const sanitizedContent = computed(() => {
+  const raw = announcement.value.content || '';
+  return DOMPurify.sanitize(raw, {
+    ALLOWED_TAGS: [
+      'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike',
+      'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'ul', 'ol', 'li',
+      'a', 'img',
+      'span', 'div',
+      'blockquote', 'pre', 'code',
+    ],
+    ALLOWED_ATTR: ['href', 'title', 'src', 'alt', 'class', 'style', 'target'],
+  });
+});
 
 const fetchAnnouncement = async () => {
   loading.value = true;

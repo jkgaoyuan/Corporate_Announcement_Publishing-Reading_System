@@ -1,0 +1,71 @@
+<template>
+  <div ref="editorContainer" class="rich-text-editor" />
+</template>
+
+<script setup>
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import Quill from 'quill';
+import 'quill/dist/quill.snow.css';
+
+const props = defineProps({
+  modelValue: { type: String, default: '' },
+  placeholder: { type: String, default: '请输入内容...' },
+});
+
+const emit = defineEmits(['update:modelValue']);
+
+const editorContainer = ref(null);
+let quill = null;
+
+onMounted(() => {
+  quill = new Quill(editorContainer.value, {
+    theme: 'snow',
+    placeholder: props.placeholder,
+    modules: {
+      toolbar: [
+        [{ header: [1, 2, 3, false] }],
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ color: [] }, { background: [] }],
+        [{ list: 'ordered' }, { list: 'bullet' }],
+        [{ align: [] }],
+        ['link', 'image'],
+        ['clean'],
+      ],
+    },
+  });
+
+  if (props.modelValue) {
+    quill.root.innerHTML = props.modelValue;
+  }
+
+  quill.on('text-change', () => {
+    emit('update:modelValue', quill.root.innerHTML);
+  });
+});
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    if (quill && val !== quill.root.innerHTML) {
+      quill.root.innerHTML = val;
+    }
+  }
+);
+
+onBeforeUnmount(() => {
+  if (quill) {
+    quill = null;
+  }
+});
+</script>
+
+<style scoped>
+.rich-text-editor :deep(.ql-container) {
+  min-height: 200px;
+}
+.rich-text-editor :deep(.ql-editor) {
+  min-height: 200px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+</style>
