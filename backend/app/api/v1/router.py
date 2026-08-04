@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, users, roles, departments, categories, announcements, read_records, attachments, comments, audit_logs
+from app.api.v1 import auth, users, roles, departments, categories, announcements, read_records, attachments, comments, audit_logs, statistics
 
 api_router = APIRouter()
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
@@ -13,3 +13,4 @@ api_router.include_router(comments.router, prefix="", tags=["comments"])
 api_router.include_router(attachments.router, prefix="/attachments", tags=["attachments"])
 api_router.include_router(read_records.router, prefix="/read-records", tags=["read-records"])
 api_router.include_router(audit_logs.router, prefix="/audit-logs", tags=["audit-logs"])
+api_router.include_router(statistics.router, prefix="/statistics", tags=["statistics"])
