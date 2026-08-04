@@ -11,11 +11,14 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     DATABASE_URL: str = "postgresql+asyncpg://dev_user:dev_pass@localhost:5432/announcement_db"
+    REDIS_URL: str = "redis://localhost:6379/0"
     FIRST_SUPERUSER: Optional[str] = None
     FIRST_SUPERUSER_PASSWORD: Optional[str] = None
     UPLOAD_DIR: str = "uploads"
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB
+    APP_JOB_ARCHIVE_ENABLED: bool = True
     SQL_ECHO: bool = True
+    LOG_LEVEL: str = "INFO"
 
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
