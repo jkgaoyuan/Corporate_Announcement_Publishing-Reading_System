@@ -1,3 +1,4 @@
+from datetime import date
 from typing import List, Optional, Tuple
 from sqlalchemy import select, desc, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,6 +75,16 @@ class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUp
     ) -> List[Announcement]:
         result = await db.execute(
             select(Announcement).where(Announcement.category_id == category_id)
+        )
+        return result.scalars().all()
+
+    async def find_expired(
+        self, db: AsyncSession, *, expiry_before: date
+    ) -> List[Announcement]:
+        result = await db.execute(
+            select(Announcement)
+            .where(Announcement.status == "PUBLISHED")
+            .where(Announcement.expiry_date < expiry_before)
         )
         return result.scalars().all()
 
