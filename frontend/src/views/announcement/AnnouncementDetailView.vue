@@ -31,6 +31,36 @@
       </ul>
     </div>
 
+    <div class="comments-section" v-if="announcement.id">
+      <h4>评论</h4>
+
+      <div class="comment-list" v-if="comments.length">
+        <div v-for="comment in comments" :key="comment.id" class="comment-item">
+          <div class="comment-header">
+            <span class="comment-author">{{ comment.user_real_name || '匿名' }}</span>
+            <span class="comment-time">{{ comment.created_at }}</span>
+          </div>
+          <div class="comment-body">{{ comment.content }}</div>
+        </div>
+      </div>
+      <div v-else class="no-comments">暂无评论</div>
+
+      <div class="comment-form" v-if="announcement.is_comment_enabled !== false">
+        <el-input
+          v-model="newComment"
+          type="textarea"
+          :rows="3"
+          placeholder="发表评论..."
+          maxlength="2000"
+          show-word-limit
+        />
+        <el-button type="primary" @click="submitComment" :loading="submittingComment" class="submit-btn">
+          发表
+        </el-button>
+      </div>
+      <div v-else class="comments-disabled">该公告已关闭评论</div>
+    </div>
+
     <el-divider />
 
     <el-button @click="router.back()">返回</el-button>
@@ -44,11 +74,15 @@ import { ElMessage } from 'element-plus';
 import DOMPurify from 'dompurify';
 import { getAnnouncement } from '@/api/announcement.js';
 import { markAsRead } from '@/api/readRecord.js';
+import { listComments, createComment } from '@/api/comment.js';
 
 const route = useRoute();
 const router = useRouter();
 const announcement = ref({});
 const loading = ref(false);
+const comments = ref([]);
+const newComment = ref('');
+const submittingComment = ref(false);
 
 const sanitizedContent = computed(() => {
   const raw = announcement.value.content || '';
@@ -93,6 +127,40 @@ const fetchAnnouncement = async () => {
   }
 };
 
+const fetchComments = async () => {
+  try {
+    const res = await listComments(route.params.id);
+    if (res.code === 200) {
+      comments.value = res.data || [];
+    }
+  } catch (err) {
+    // ignore comment fetch errors
+  }
+};
+
+const submitComment = async () => {
+  const content = newComment.value.trim();
+  if (!content) {
+    ElMessage.warning('请输入评论内容');
+    return;
+  }
+  submittingComment.value = true;
+  try {
+    const res = await createComment(route.params.id, { content });
+    if (res.code === 200) {
+      ElMessage.success('评论发表成功');
+      newComment.value = '';
+      await fetchComments();
+    } else {
+      ElMessage.error(res.message || '评论发表失败');
+    }
+  } catch (err) {
+    ElMessage.error(err || '评论发表失败');
+  } finally {
+    submittingComment.value = false;
+  }
+};
+
 const recordRead = async () => {
   try {
     await markAsRead(route.params.id);
@@ -104,6 +172,7 @@ const recordRead = async () => {
 onMounted(async () => {
   await fetchAnnouncement();
   await recordRead();
+  await fetchComments();
 });
 </script>
 
@@ -149,5 +218,51 @@ onMounted(async () => {
   color: #999;
   margin-left: 8px;
   font-size: 12px;
+}
+.comments-section {
+  margin-top: 24px;
+}
+.comments-section h4 {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+.comment-list {
+  margin-bottom: 16px;
+}
+.comment-item {
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #666;
+}
+.comment-author {
+  font-weight: bold;
+  color: #333;
+}
+.comment-body {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #333;
+}
+.no-comments,
+.comments-disabled {
+  color: #999;
+  font-size: 14px;
+  padding: 12px 0;
+}
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.submit-btn {
+  align-self: flex-end;
 }
 </style>
