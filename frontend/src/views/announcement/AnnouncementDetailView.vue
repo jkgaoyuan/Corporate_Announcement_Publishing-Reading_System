@@ -10,6 +10,7 @@
       <span>发布人：{{ announcement.publisher_real_name }}</span>
       <span>发布时间：{{ announcement.created_at }}</span>
       <span>阅读数：{{ announcement.view_count }}</span>
+      <span v-if="readStats.total_users > 0">已读：{{ readStats.read_count }}/{{ readStats.total_users }} ({{ readStats.read_rate }}%)</span>
     </div>
 
     <el-divider />
@@ -89,6 +90,7 @@ import DOMPurify from 'dompurify';
 import { getAnnouncement, updateAnnouncement } from '@/api/announcement.js';
 import { markAsRead } from '@/api/readRecord.js';
 import { listComments, createComment } from '@/api/comment.js';
+import { getReadStats } from '@/api/readRecord.js';
 
 const route = useRoute();
 const router = useRouter();
@@ -97,6 +99,7 @@ const loading = ref(false);
 const comments = ref([]);
 const newComment = ref('');
 const submittingComment = ref(false);
+const readStats = ref({ read_count: 0, total_users: 0, read_rate: 0 });
 
 const sanitizedContent = computed(() => {
   const raw = announcement.value.content || '';
@@ -190,6 +193,17 @@ const toggleArchive = async () => {
   }
 };
 
+const fetchReadStats = async () => {
+  try {
+    const res = await getReadStats(route.params.id);
+    if (res.code === 200) {
+      readStats.value = res.data || { read_count: 0, total_users: 0, read_rate: 0 };
+    }
+  } catch {
+    // ignore
+  }
+};
+
 const recordRead = async () => {
   try {
     await markAsRead(route.params.id);
@@ -202,6 +216,7 @@ onMounted(async () => {
   await fetchAnnouncement();
   await recordRead();
   await fetchComments();
+  await fetchReadStats();
 });
 </script>
 

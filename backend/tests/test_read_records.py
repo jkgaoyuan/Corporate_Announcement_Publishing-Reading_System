@@ -81,3 +81,24 @@ async def test_double_mark_only_one_read(client, db, seeded_roles):
     # Verify final state is READ (idempotent)
     r = await client.post(f"/api/read-records/{ann_id}/read", headers=auth_headers("read_dbl"))
     assert r.json()["data"]["read_status"] == "READ"
+
+
+@pytest.mark.asyncio
+async def test_read_stats_200(client, db, seeded_roles):
+    # API-RR-006 — M2 read stats
+    publisher = await create_user(db, "stats_publisher", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    reader = await create_user(db, "stats_reader", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    category = await create_category(db, name="统计", code="STATS")
+    payload = await create_announcement_payload(category.id, overrides={"scope_type": "ALL"})
+    ann_r = await client.post("/api/announcements", headers=auth_headers("stats_publisher"), json=payload)
+    ann_id = ann_r.json()["data"]["id"]
+
+    # Mark as read
+    await client.post(f"/api/read-records/{ann_id}/read", headers=auth_headers("stats_reader"))
+
+    r = await client.get(f"/api/read-records/{ann_id}/stats", headers=auth_headers("stats_reader"))
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert data["read_count"] >= 1
+    assert data["total_users"] >= 1
+    assert 0 <= data["read_rate"] <= 100

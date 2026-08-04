@@ -1,5 +1,5 @@
-from typing import Optional
-from sqlalchemy import select
+from typing import Optional, List
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.crud.base import CRUDBase
 from app.models.read_record import ReadRecord
@@ -28,6 +28,22 @@ class CRUDReadRecord(CRUDBase[ReadRecord, ReadRecordCreate, ReadRecordUpdate]):
         )
         db.add(db_obj)
         return db_obj
+
+    async def count_by_announcement(
+        self, db: AsyncSession, *, announcement_id: int
+    ) -> tuple:
+        total_result = await db.execute(
+            select(func.count()).where(ReadRecord.announcement_id == announcement_id)
+        )
+        total = total_result.scalar()
+        read_result = await db.execute(
+            select(func.count()).where(
+                ReadRecord.announcement_id == announcement_id,
+                ReadRecord.read_status == "READ",
+            )
+        )
+        read_count = read_result.scalar()
+        return read_count, total
 
 
 read_record_crud = CRUDReadRecord(ReadRecord)
