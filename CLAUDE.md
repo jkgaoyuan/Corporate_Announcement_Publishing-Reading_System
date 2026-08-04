@@ -134,7 +134,13 @@
 
   ## 📋 最近进度
 
-  **2026-08-04 15:45** — 确认 M1 测试现状：无正式测试套件，已梳理已有验证清单与待补测试建议。
+  **2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
+- 后端：auth / announcement / category / read_record / unauthorized / e2e 共 50 条
+- 前端：api request / auth store / router / AnnouncementListView 共 15 条
+- 修复了 3 个测试暴露的问题：title min_length、password 长度、pagination 断言笔误
+- 会话文件：`.claude/sessions/2026-08-04-1600.md`
+
+**2026-08-04 15:45** — 确认 M1 测试现状：无正式测试套件，已梳理已有验证清单与待补测试建议。
   - `.superpowers/sdd/progress.md` 更新为 M1 COMPLETE
   - 后端/前端均缺少 pytest/vitest 测试
   - 建议补全 auth + announcement + read_record 核心路径测试后再进入 M2
@@ -156,9 +162,9 @@
   | ID | 事项 | 优先级 | 状态 | 引入会话 | 备注 |
   |----|------|--------|------|----------|------|
   | T15 | Docker compose 端到端走查 | P1 | [ ] | 2026-07-26 | 创建任务→拖拽→意见→统计 |
-  | T16 | 补全 M1 后端核心模块测试（pytest） | P0 | [ ] | 2026-08-04 | auth / category / announcement / read_record |
+  | T16 | 补全 M1 后端核心模块测试（pytest） | P0 | [x] | 2026-08-04 | auth / category / announcement / read_record |
   | T17 | M2 功能开发 | P0 | [ ] | 2026-08-04 | 富文本、附件、评论、搜索、置顶、归档、统计、弹窗 |
-  | T18 | 补全前端组件测试（vitest） | P1 | [ ] | 2026-08-04 | 关键组件与 API 调用测试 |
+  | T18 | 补全前端组件测试（vitest） | P1 | [x] | 2026-08-04 | 关键组件与 API 调用测试 |
 
   维护规则：
   - 新任务从会话摘要中提取，按优先级插入

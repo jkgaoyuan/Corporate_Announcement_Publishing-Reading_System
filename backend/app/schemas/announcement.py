@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class AnnouncementBase(BaseModel):
-    title: str = Field(..., max_length=256)
+    title: str = Field(..., min_length=1, max_length=256)
     content: str
     summary: Optional[str] = Field(None, max_length=512)
     cover_image: Optional[str] = Field(None, max_length=255)
