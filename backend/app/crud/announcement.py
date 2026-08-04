@@ -1,5 +1,5 @@
 from typing import List, Optional, Tuple
-from sqlalchemy import select, desc, func
+from sqlalchemy import select, desc, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.crud.base import CRUDBase
 from app.models.announcement import Announcement
@@ -8,17 +8,45 @@ from app.schemas.announcement import AnnouncementCreate, AnnouncementUpdate
 
 class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUpdate]):
     async def get_published(
-        self, db: AsyncSession, *, skip: int = 0, limit: int = 10
+        self,
+        db: AsyncSession,
+        *,
+        skip: int = 0,
+        limit: int = 10,
+        keyword: Optional[str] = None,
+        category_id: Optional[int] = None,
+        priority: Optional[str] = None,
+        status: Optional[str] = None,
     ) -> Tuple[List[Announcement], int]:
-        count_stmt = select(func.count()).select_from(Announcement).where(Announcement.status == "PUBLISHED")
+        base_stmt = select(Announcement)
+        count_stmt = select(func.count()).select_from(Announcement)
+
+        filters = [Announcement.status == "PUBLISHED"]
+        if keyword:
+            filters.append(
+                or_(
+                    Announcement.title.ilike(f"%{keyword}%"),
+                    Announcement.content.ilike(f"%{keyword}%"),
+                )
+            )
+        if category_id is not None:
+            filters.append(Announcement.category_id == category_id)
+        if priority:
+            filters.append(Announcement.priority == priority)
+        if status:
+            filters.append(Announcement.status == status)
+        else:
+            filters.append(Announcement.status == "PUBLISHED")
+
+        for f in filters:
+            base_stmt = base_stmt.where(f)
+            count_stmt = count_stmt.where(f)
+
         count_result = await db.execute(count_stmt)
         total = count_result.scalar()
+
         result = await db.execute(
-            select(Announcement)
-            .where(Announcement.status == "PUBLISHED")
-            .order_by(desc(Announcement.created_at))
-            .offset(skip)
-            .limit(limit)
+            base_stmt.order_by(desc(Announcement.created_at)).offset(skip).limit(limit)
         )
         return result.scalars().all(), total
 

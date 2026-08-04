@@ -65,9 +65,25 @@ class AnnouncementService:
         return await self._to_out(db, db_obj)
 
     async def find_published(
-        self, db: AsyncSession, *, skip: int = 0, limit: int = 10
+        self,
+        db: AsyncSession,
+        *,
+        skip: int = 0,
+        limit: int = 10,
+        keyword: Optional[str] = None,
+        category_id: Optional[int] = None,
+        priority: Optional[str] = None,
+        status: Optional[str] = None,
     ) -> Tuple[List[AnnouncementListOut], int]:
-        announcements, total = await announcement_crud.get_published(db, skip=skip, limit=limit)
+        announcements, total = await announcement_crud.get_published(
+            db,
+            skip=skip,
+            limit=limit,
+            keyword=keyword,
+            category_id=category_id,
+            priority=priority,
+            status=status,
+        )
         return [await self._to_list_out(db, ann) for ann in announcements], total
 
     async def get_by_id(self, db: AsyncSession, *, id: int) -> AnnouncementOut:

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_db, get_current_user, require_role
@@ -26,10 +26,22 @@ async def create_announcement(
 async def list_announcements(
     skip: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
+    keyword: Optional[str] = Query(None),
+    category_id: Optional[int] = Query(None),
+    priority: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    announcements, total = await announcement_service.find_published(db, skip=skip, limit=limit)
+    announcements, total = await announcement_service.find_published(
+        db,
+        skip=skip,
+        limit=limit,
+        keyword=keyword,
+        category_id=category_id,
+        priority=priority,
+        status=status,
+    )
     return ApiResponse.success({
         "items": announcements,
         "total": total,

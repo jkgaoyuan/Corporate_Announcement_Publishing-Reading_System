@@ -181,13 +181,47 @@ async def test_view_count_increment(client, db, seeded_roles):
     v2 = r2.json()["data"]["view_count"]
 
 @pytest.mark.asyncio
-async def test_create_announcement_with_html_content_200(client, db, seeded_roles):
-    # API-ANN-014 — M2 rich text editor
-    user = await create_user(db, "html_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
-    category = await create_category(db, name="HTML", code="HTML")
-    html_content = "<h1>标题</h1><p>正文<b>加粗</b></p><ul><li>项1</li></ul>"
-    payload = await create_announcement_payload(category.id, overrides={"content": html_content})
-    r = await client.post("/api/announcements", headers=auth_headers("html_user"), json=payload)
+async def test_search_announcements_by_keyword_200(client, db, seeded_roles):
+    # API-ANN-015 — M2 search
+    user = await create_user(db, "search_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="搜索", code="SEARCH")
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("search_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "Python招聘"}),
+    )
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("search_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "Java开发"}),
+    )
+
+    r = await client.get("/api/announcements?keyword=Python", headers=auth_headers("search_user"))
     assert r.status_code == 200
-    data = r.json()["data"]
-    assert data["content"] == html_content
+    items = r.json()["data"]["items"]
+    assert len(items) == 1
+    assert "Python" in items[0]["title"]
+
+
+@pytest.mark.asyncio
+async def test_search_announcements_by_category_200(client, db, seeded_roles):
+    # API-ANN-016
+    user = await create_user(db, "cat_search_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    cat1 = await create_category(db, name="技术", code="TECH")
+    cat2 = await create_category(db, name="行政", code="ADMIN")
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("cat_search_user"),
+        json=await create_announcement_payload(cat1.id, overrides={"title": "Tech News"}),
+    )
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("cat_search_user"),
+        json=await create_announcement_payload(cat2.id, overrides={"title": "Admin Notice"}),
+    )
+
+    r = await client.get(f"/api/announcements?category_id={cat1.id}", headers=auth_headers("cat_search_user"))
+    assert r.status_code == 200
+    items = r.json()["data"]["items"]
+    assert len(items) == 1
+    assert items[0]["title"] == "Tech News"

@@ -7,6 +7,31 @@
       </div>
     </template>
 
+    <div class="search-bar">
+      <el-input
+        v-model="search.keyword"
+        placeholder="搜索标题或内容"
+        clearable
+        style="width: 220px"
+        @keyup.enter="handleSearch"
+      />
+      <el-select v-model="search.category_id" placeholder="分类" clearable style="width: 140px">
+        <el-option
+          v-for="cat in categories"
+          :key="cat.id"
+          :label="cat.name"
+          :value="cat.id"
+        />
+      </el-select>
+      <el-select v-model="search.priority" placeholder="优先级" clearable style="width: 120px">
+        <el-option label="普通" value="NORMAL" />
+        <el-option label="紧急" value="URGENT" />
+        <el-option label="置顶" value="TOP" />
+      </el-select>
+      <el-button type="primary" @click="handleSearch">搜索</el-button>
+      <el-button @click="resetSearch">重置</el-button>
+    </div>
+
     <el-table :data="announcements" v-loading="loading" style="width: 100%">
       <el-table-column prop="title" label="标题" />
       <el-table-column prop="category_name" label="分类" />
@@ -38,14 +63,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, reactive } from 'vue';
 import { ElMessage } from 'element-plus';
 import { getAnnouncements } from '@/api/announcement.js';
+import { getCategories } from '@/api/category.js';
 
 const announcements = ref([]);
 const loading = ref(false);
 const total = ref(0);
 const page = ref(1);
+const categories = ref([]);
+const search = reactive({
+  keyword: '',
+  category_id: null,
+  priority: null,
+});
 
 const priorityType = (priority) => {
   const map = { NORMAL: 'info', URGENT: 'danger', TOP: 'warning' };
@@ -57,13 +89,29 @@ const priorityLabel = (priority) => {
   return map[priority] || priority;
 };
 
+const fetchCategories = async () => {
+  try {
+    const res = await getCategories();
+    if (res.code === 200) {
+      categories.value = res.data || [];
+    }
+  } catch {
+    // ignore
+  }
+};
+
 const fetchAnnouncements = async () => {
   loading.value = true;
   try {
-    const res = await getAnnouncements({
+    const params = {
       skip: (page.value - 1) * 10,
       limit: 10,
-    });
+    };
+    if (search.keyword) params.keyword = search.keyword;
+    if (search.category_id) params.category_id = search.category_id;
+    if (search.priority) params.priority = search.priority;
+
+    const res = await getAnnouncements(params);
     if (res.code === 200) {
       announcements.value = res.data.items || [];
       total.value = res.data.total || 0;
@@ -77,12 +125,26 @@ const fetchAnnouncements = async () => {
   }
 };
 
+const handleSearch = () => {
+  page.value = 1;
+  fetchAnnouncements();
+};
+
+const resetSearch = () => {
+  search.keyword = '';
+  search.category_id = null;
+  search.priority = null;
+  page.value = 1;
+  fetchAnnouncements();
+};
+
 const handlePageChange = (newPage) => {
   page.value = newPage;
   fetchAnnouncements();
 };
 
 onMounted(() => {
+  fetchCategories();
   fetchAnnouncements();
 });
 </script>
@@ -92,5 +154,11 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.search-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 </style>
