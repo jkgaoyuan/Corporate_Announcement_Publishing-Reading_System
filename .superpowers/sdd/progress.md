@@ -15,7 +15,7 @@
 - [x] Task 10: Announcement List & Detail Backend (already implemented in Task 9)
 - [x] Task 12: Basic Read Record Backend (commit 03bbf1f, review clean)
 - [x] Task 11: Announcement Form & List & Detail Frontend (commit af36e29, review clean)
-- [~] Task 13: End-to-End Integration Test
+- [x] Task 13: End-to-End Integration Test (commit e105eff, M1 CLOSURE)
 
 ### Status
-Started: 2026-08-03
+M1 COMPLETE: 2026-08-04
