@@ -15,6 +15,7 @@ PROTECTED_ENDPOINTS = [
     ("post", "/api/announcements", {"title": "x", "content": "x", "category_id": 1}),
     ("get", "/api/announcements/1", None),
     ("post", "/api/read-records/1/read", None),
+    ("get", "/api/audit-logs", None),
 ]
 
 

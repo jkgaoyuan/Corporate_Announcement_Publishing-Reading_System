@@ -134,6 +134,12 @@
 
   ## 📋 最近进度
 
+**2026-08-04 19:28** — T15 Docker Compose 端到端走查完成，发现并修复 migration 缺失表问题。
+- 后端/前端/数据库/Redis 容器全部正常启动
+- 登录 → 创建公告 → 搜索/置顶/归档 → 评论 → 附件上传/下载 → 阅读统计 全链路验证通过
+- 发现问题：alembic init_schema 缺少 attachment/comment 表，已新增 migration 并提交 `ca45409`
+- 会话文件：`.claude/sessions/2026-08-04-1928.md`
+
 **2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
 - 后端：auth / announcement / category / read_record / unauthorized / e2e 共 50 条
 - 前端：api request / auth store / router / AnnouncementListView 共 15 条
@@ -146,17 +152,6 @@
   - 建议补全 auth + announcement + read_record 核心路径测试后再进入 M2
   - 会话文件：`.claude/sessions/2026-08-04-1545.md`
 
-**2026-08-04 13:15** — M2 全部 8 项功能开发完成并提交，后端 67 passed + 前端 22 passed。
-- M2-1 富文本编辑器（Quill + DOMPurify）
-- M2-2 附件上传/下载（本地存储 + multipart）
-- M2-3 评论系统（嵌套回复 + 开关控制）
-- M2-4 搜索功能（keyword/category/priority）
-- M2-5 置顶公告（TOP 优先排序）
-- M2-6 归档功能（status ARCHIVED/PUBLISHED）
-- M2-7 阅读统计（read_count/total/read_rate）
-- M2-8 弹窗通知（60s 轮询 + ElNotification）
-- 会话文件：`.claude/sessions/2026-08-04-1315.md`
-
   ---
   四、滚动待办池（CLAUDE.md 中维护，跨会话累积）
 
@@ -166,7 +161,15 @@
 
   | ID | 事项 | 优先级 | 状态 | 引入会话 | 备注 |
   |----|------|--------|------|----------|------|
-  | T15 | Docker compose 端到端走查 | P1 | [ ] | 2026-07-26 | 创建任务→拖拽→意见→统计 |
+  | T15 | Docker compose 端到端走查 | P1 | [x] | 2026-07-26 | 全链路验证通过，修复 migration 缺失表 |
+  | M3-T1 | 自动归档定时任务 | P1 | [ ] | 2026-08-04 | APScheduler 每日凌晨归档过期公告 |
+  | M3-T2 | 统计报表后端 | P1 | [ ] | 2026-08-04 | 聚合查询：总数/阅读率/趋势/部门 |
+  | M3-T3 | 统计报表前端 | P2 | [ ] | 2026-08-04 | ECharts 数据看板 |
+  | M3-T4 | Excel/CSV 导出 | P1 | [ ] | 2026-08-04 | openpyxl 导出阅读统计明细 |
+  | M3-T5 | 操作审计日志后端 | P0 | [~] | 2026-08-04 | Middleware + 查询 API（进行中） |
+  | M3-T6 | 审计日志查询前端 | P2 | [ ] | 2026-08-04 | Element Plus 表格 + 筛选 |
+  | M3-T8 | 生产环境配置 | P2 | [ ] | 2026-08-04 | `.env.example`、连接池、日志分级 |
+  | M3-T9 | 端到端测试与 Bug 修复 | P1 | [ ] | 2026-08-04 | 全链路验证、性能/安全测试 |
   
   
 

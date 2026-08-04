@@ -1,5 +1,16 @@
 # 历史进度索引
 
+**2026-08-04 13:15** — M2 全部 8 项功能开发完成并提交，后端 67 passed + 前端 22 passed。
+- M2-1 富文本编辑器（Quill + DOMPurify）
+- M2-2 附件上传/下载（本地存储 + multipart）
+- M2-3 评论系统（嵌套回复 + 开关控制）
+- M2-4 搜索功能（keyword/category/priority）
+- M2-5 置顶公告（TOP 优先排序）
+- M2-6 归档功能（status ARCHIVED/PUBLISHED）
+- M2-7 阅读统计（read_count/total/read_rate）
+- M2-8 弹窗通知（60s 轮询 + ElNotification）
+- 会话文件：`.claude/sessions/2026-08-04-1315.md`
+
 **2026-08-04 00:18** — 后端技术栈从 Java/Spring Boot 迁移至 Python/FastAPI，全部设计文档与里程碑计划已同步更新。
   - 删除旧 Java 脚手架 (`backend/`)
   - 更新 PRD/PROJECT_DOCS/ARCHITECTURE/TASKS/RISKS 为 Python 技术栈

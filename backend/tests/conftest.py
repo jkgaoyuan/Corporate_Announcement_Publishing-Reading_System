@@ -1,6 +1,7 @@
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.main import app
 from app.core.db import Base, get_db
@@ -10,7 +11,13 @@ from app.core.security import get_password_hash, create_access_token
 @pytest_asyncio.fixture
 async def db_engine():
     """Create a fresh SQLite in-memory database for each test."""
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:", future=True, echo=False)
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        future=True,
+        echo=False,
+        poolclass=StaticPool,
+        connect_args={"check_same_thread": False},
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield engine
@@ -33,16 +40,28 @@ async def db(db_engine):
 
 
 @pytest_asyncio.fixture
-async def client(db):
+async def client(db, db_engine):
     """Provide an HTTP client with DB dependency overridden."""
     async def override_get_db():
         yield db
+
+    # Configure middleware to use the same in-memory database
+    async_session = async_sessionmaker(
+        bind=db_engine,
+        class_=AsyncSession,
+        expire_on_commit=False,
+        autoflush=False,
+        autocommit=False,
+    )
+    app.state.audit_log_session_factory = async_session
 
     app.dependency_overrides[get_db] = override_get_db
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
+    if hasattr(app.state, "audit_log_session_factory"):
+        delattr(app.state, "audit_log_session_factory")
 
 
 @pytest_asyncio.fixture

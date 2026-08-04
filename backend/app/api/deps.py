@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
@@ -8,6 +8,7 @@ from app.models.user import User
 
 
 async def get_current_user(
+    request: Request,
     db: AsyncSession = Depends(get_db),
     token: str = Depends(oauth2_scheme),
 ) -> User:
@@ -22,6 +23,7 @@ async def get_current_user(
         raise credentials_exception
     if user.status != 1:
         raise credentials_exception
+    request.state.user_id = user.id
     return user
 
 

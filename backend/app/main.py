@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.middleware.audit_log import AuditLogMiddleware
 from app.schemas.common import ApiResponse
 
 app = FastAPI(title=settings.PROJECT_NAME)
@@ -17,6 +18,8 @@ if settings.BACKEND_CORS_ORIGINS:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+app.add_middleware(AuditLogMiddleware)
 
 
 @app.exception_handler(RequestValidationError)
