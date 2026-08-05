@@ -78,6 +78,32 @@ class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUp
         )
         return result.scalars().all()
 
+    async def get_unread_popup_for_user(
+        self,
+        db: AsyncSession,
+        *,
+        user_id: int,
+        limit: int = 5,
+    ) -> List[Announcement]:
+        from app.models.read_record import ReadRecord
+        from datetime import datetime
+
+        now = datetime.now(timezone.utc)
+        stmt = (
+            select(Announcement)
+            .join(ReadRecord, ReadRecord.announcement_id == Announcement.id)
+            .where(
+                Announcement.status == "PUBLISHED",
+                ReadRecord.user_id == user_id,
+                ReadRecord.read_status == "UNREAD",
+                Announcement.effective_date <= now,
+            )
+            .order_by(desc(Announcement.created_at))
+            .limit(limit)
+        )
+        result = await db.execute(stmt)
+        return result.scalars().all()
+
     async def find_expired(
         self, db: AsyncSession, *, expiry_before: date
     ) -> List[Announcement]:

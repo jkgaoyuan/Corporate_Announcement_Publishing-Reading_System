@@ -46,4 +46,34 @@ class CRUDReadRecord(CRUDBase[ReadRecord, ReadRecordCreate, ReadRecordUpdate]):
         return read_count, total
 
 
+    async def get_unread_users(
+        self, db: AsyncSession, *, announcement_id: int
+    ) -> List[dict]:
+        from app.models.user import User
+        from app.models.department import Department
+
+        stmt = (
+            select(User, Department.name.label("department_name"))
+            .join(ReadRecord, ReadRecord.user_id == User.id)
+            .outerjoin(Department, User.department_id == Department.id)
+            .where(
+                ReadRecord.announcement_id == announcement_id,
+                ReadRecord.read_status == "UNREAD",
+                User.status == 1,
+            )
+            .order_by(User.id)
+        )
+        result = await db.execute(stmt)
+        rows = result.all()
+        return [
+            {
+                "id": row.User.id,
+                "username": row.User.username,
+                "real_name": row.User.real_name,
+                "department_name": row.department_name or "",
+            }
+            for row in rows
+        ]
+
+
 read_record_crud = CRUDReadRecord(ReadRecord)

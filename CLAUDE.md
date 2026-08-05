@@ -134,6 +134,13 @@
 
   ## 📋 最近进度
 
+**2026-08-05 22:01** — 修复 3 个前端 Bug + 合并 ARCHITECTURE.md 到 PROJECT_DOCS.md，提交 `d55eef9`。
+- 修复登录页无限刷新循环（401 拦截器加 pathname 判断 + App.vue 登录页停止轮询）
+- 修复发布公告页编辑器溢出白色背景（Quill box-sizing + 表单内容区宽度 + 卡片 padding 调整）
+- 合并 ARCHITECTURE.md 全部内容到 PROJECT_DOCS.md，删除原文件
+- 未提交变更：`auth.js` 新增 logout API、`App.vue` 侧边栏 UI 优化（用户信息、退出登录、角色菜单权限）
+- 会话文件：`.claude/sessions/2026-08-05-2201.md`
+
 **2026-08-04 19:28** — T15 Docker Compose 端到端走查完成，发现并修复 migration 缺失表问题。
 - 后端/前端/数据库/Redis 容器全部正常启动
 - 登录 → 创建公告 → 搜索/置顶/归档 → 评论 → 附件上传/下载 → 阅读统计 全链路验证通过
@@ -146,12 +153,6 @@
 - 修复了 3 个测试暴露的问题：title min_length、password 长度、pagination 断言笔误
 - 会话文件：`.claude/sessions/2026-08-04-1600.md`
 
-**2026-08-04 15:45** — 确认 M1 测试现状：无正式测试套件，已梳理已有验证清单与待补测试建议。
-  - `.superpowers/sdd/progress.md` 更新为 M1 COMPLETE
-  - 后端/前端均缺少 pytest/vitest 测试
-  - 建议补全 auth + announcement + read_record 核心路径测试后再进入 M2
-  - 会话文件：`.claude/sessions/2026-08-04-1545.md`
-
   ---
   四、滚动待办池（CLAUDE.md 中维护，跨会话累积）
 
@@ -161,17 +162,6 @@
 
   | ID | 事项 | 优先级 | 状态 | 引入会话 | 备注 |
   |----|------|--------|------|----------|------|
-  | T15 | Docker compose 端到端走查 | P1 | [x] | 2026-07-26 | 全链路验证通过，修复 migration 缺失表 |
-  | M3-T1 | 自动归档定时任务 | P1 | [x] | 2026-08-04 | APScheduler 每日凌晨归档已完成 |
-  | M3-T2 | 统计报表后端 | P1 | [x] | 2026-08-04 | 聚合查询 API 已完成，81 passed |
-  | M3-T3 | 统计报表前端 | P2 | [x] | 2026-08-04 | ECharts 看板已完成 |
-  | M3-T4 | Excel/CSV 导出 | P1 | [x] | 2026-08-04 | openpyxl 导出已完成，84 passed |
-  | M3-T5 | 操作审计日志后端 | P0 | [x] | 2026-08-04 | Middleware + 查询 API 已完成，76 passed |
-  | M3-T6 | 审计日志查询前端 | P2 | [x] | 2026-08-04 | Element Plus 表格已完成 |
-  | M3-T8 | 生产环境配置 | P2 | [x] | 2026-08-04 | `.env.example`、连接池已完成 |
-  | M3-T9 | 端到端测试与 Bug 修复 | P1 | [x] | 2026-08-04 | 安全/性能基线测试已完成，88 passed |
-  
-  
 
   维护规则：
   - 新任务从会话摘要中提取，按优先级插入

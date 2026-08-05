@@ -94,13 +94,33 @@
               <el-form-item label="发布范围" label-width="80px">
                 <el-radio-group v-model="form.scope_type">
                   <el-radio label="ALL">全员</el-radio>
-                  <el-radio label="DEPARTMENT">本部门</el-radio>
+                  <el-radio label="DEPARTMENT">指定部门</el-radio>
                 </el-radio-group>
               </el-form-item>
             </el-col>
             <el-col :xs="24" :sm="12">
               <el-form-item label="允许评论" label-width="80px">
                 <el-switch v-model="form.is_comment_enabled" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <el-row v-if="form.scope_type === 'DEPARTMENT'" :gutter="20">
+            <el-col :span="24">
+              <el-form-item label="选择部门" label-width="80px">
+                <el-select
+                  v-model="form.department_ids"
+                  multiple
+                  placeholder="请选择推送部门"
+                  style="width: 100%"
+                >
+                  <el-option
+                    v-for="dept in departments"
+                    :key="dept.id"
+                    :label="dept.name"
+                    :value="dept.id"
+                  />
+                </el-select>
               </el-form-item>
             </el-col>
           </el-row>
@@ -137,6 +157,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { createAnnouncement } from '@/api/announcement.js';
 import { getCategories } from '@/api/category.js';
+import { getDepartments } from '@/api/department.js';
 import { uploadAttachment } from '@/api/attachment.js';
 import RichTextEditor from '@/components/RichTextEditor.vue';
 
@@ -145,6 +166,7 @@ const formRef = ref(null);
 const fileInput = ref(null);
 const submitting = ref(false);
 const categories = ref([]);
+const departments = ref([]);
 const selectedFiles = ref([]);
 
 const form = reactive({
@@ -153,6 +175,7 @@ const form = reactive({
   content: '',
   priority: 'NORMAL',
   scope_type: 'ALL',
+  department_ids: [],
   effective_date: null,
   expiry_date: null,
   is_comment_enabled: true,
@@ -193,6 +216,17 @@ const fetchCategories = async () => {
   }
 };
 
+const fetchDepartments = async () => {
+  try {
+    const res = await getDepartments();
+    if (res.code === 200) {
+      departments.value = res.data || [];
+    }
+  } catch {
+    // ignore
+  }
+};
+
 const submitForm = async () => {
   const valid = await formRef.value.validate().catch(() => false);
   if (!valid) return;
@@ -212,6 +246,9 @@ const submitForm = async () => {
     }
     if (form.expiry_date) {
       payload.expiry_date = new Date(form.expiry_date).toISOString();
+    }
+    if (form.scope_type === 'DEPARTMENT' && form.department_ids.length > 0) {
+      payload.department_ids = form.department_ids;
     }
 
     const res = await createAnnouncement(payload);
@@ -240,6 +277,7 @@ const submitForm = async () => {
 
 onMounted(() => {
   fetchCategories();
+  fetchDepartments();
 });
 </script>
 

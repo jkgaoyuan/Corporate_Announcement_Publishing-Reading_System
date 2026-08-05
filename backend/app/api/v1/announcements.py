@@ -71,6 +71,18 @@ async def latest_announcements(
     return ApiResponse.success(announcements)
 
 
+@router.get("/unread-popup", response_model=ApiResponse[List[AnnouncementListOut]])
+async def unread_popup_announcements(
+    limit: int = Query(5, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    announcements = await announcement_service.get_unread_popup(
+        db, user_id=current_user.id, limit=limit
+    )
+    return ApiResponse.success(announcements)
+
+
 @router.get("/{announcement_id}/attachments", response_model=ApiResponse[List[AttachmentListOut]])
 async def list_attachments(
     announcement_id: int,

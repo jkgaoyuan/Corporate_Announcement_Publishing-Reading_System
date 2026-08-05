@@ -1,5 +1,11 @@
 # 历史进度索引
 
+**2026-08-04 15:45** — 确认 M1 测试现状：无正式测试套件，已梳理已有验证清单与待补测试建议。
+  - `.superpowers/sdd/progress.md` 更新为 M1 COMPLETE
+  - 后端/前端均缺少 pytest/vitest 测试
+  - 建议补全 auth + announcement + read_record 核心路径测试后再进入 M2
+  - 会话文件：`.claude/sessions/2026-08-04-1545.md`
+
 **2026-08-04 13:15** — M2 全部 8 项功能开发完成并提交，后端 67 passed + 前端 22 passed。
 - M2-1 富文本编辑器（Quill + DOMPurify）
 - M2-2 附件上传/下载（本地存储 + multipart）

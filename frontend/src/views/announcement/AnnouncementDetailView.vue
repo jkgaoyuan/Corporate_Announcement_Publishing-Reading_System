@@ -13,6 +13,21 @@
       <span v-if="readStats.total_users > 0">已读：{{ readStats.read_count }}/{{ readStats.total_users }} ({{ readStats.read_rate }}%)</span>
     </div>
 
+    <div v-if="authStore.isDeptAdmin && readStats.total_users > 0" class="read-detail">
+      <el-button link type="primary" @click="showUnreadUsers = !showUnreadUsers">
+        {{ showUnreadUsers ? '收起' : '查看未读人员' }} ({{ unreadUsers.length }})
+      </el-button>
+      <el-button v-if="unreadUsers.length > 0" type="warning" size="small" @click="handleRemind" :loading="reminding">
+        一键催读
+      </el-button>
+      <div v-if="showUnreadUsers" class="unread-table-wrap">
+        <el-table :data="unreadUsers" size="small" max-height="300">
+          <el-table-column prop="real_name" label="姓名" />
+          <el-table-column prop="department_name" label="部门" />
+        </el-table>
+      </div>
+    </div>
+
     <el-divider />
 
     <div class="content" v-if="sanitizedContent">
@@ -88,18 +103,22 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import DOMPurify from 'dompurify';
 import { getAnnouncement, updateAnnouncement } from '@/api/announcement.js';
-import { markAsRead } from '@/api/readRecord.js';
+import { markAsRead, getReadStats, getUnreadUsers, remindUnread } from '@/api/readRecord.js';
 import { listComments, createComment } from '@/api/comment.js';
-import { getReadStats } from '@/api/readRecord.js';
+import { useAuthStore } from '@/store/auth.js';
 
 const route = useRoute();
 const router = useRouter();
+const authStore = useAuthStore();
 const announcement = ref({});
 const loading = ref(false);
 const comments = ref([]);
 const newComment = ref('');
 const submittingComment = ref(false);
 const readStats = ref({ read_count: 0, total_users: 0, read_rate: 0 });
+const showUnreadUsers = ref(false);
+const unreadUsers = ref([]);
+const reminding = ref(false);
 
 const sanitizedContent = computed(() => {
   const raw = announcement.value.content || '';
@@ -212,11 +231,39 @@ const recordRead = async () => {
   }
 };
 
+const fetchUnreadUsers = async () => {
+  try {
+    const res = await getUnreadUsers(route.params.id);
+    if (res.code === 200) {
+      unreadUsers.value = res.data || [];
+    }
+  } catch {
+    // ignore
+  }
+};
+
+const handleRemind = async () => {
+  reminding.value = true;
+  try {
+    const res = await remindUnread(route.params.id);
+    if (res.code === 200) {
+      ElMessage.success(`已向 ${res.data.reminded_count || unreadUsers.value.length} 位未读人员发送催读提醒`);
+    } else {
+      ElMessage.error(res.message || '催读失败');
+    }
+  } catch (err) {
+    ElMessage.error(err || '催读失败');
+  } finally {
+    reminding.value = false;
+  }
+};
+
 onMounted(async () => {
   await fetchAnnouncement();
   await recordRead();
   await fetchComments();
   await fetchReadStats();
+  await fetchUnreadUsers();
 });
 </script>
 
@@ -308,5 +355,17 @@ onMounted(async () => {
 }
 .submit-btn {
   align-self: flex-end;
+}
+
+.read-detail {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.unread-table-wrap {
+  width: 100%;
+  margin-top: 8px;
 }
 </style>

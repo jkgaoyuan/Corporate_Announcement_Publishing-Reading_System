@@ -92,6 +92,14 @@ class AnnouncementService:
         announcements = await announcement_crud.get_latest(db, limit=limit)
         return [await self._to_list_out(db, ann) for ann in announcements]
 
+    async def get_unread_popup(
+        self, db: AsyncSession, *, user_id: int, limit: int = 5
+    ) -> List[AnnouncementListOut]:
+        announcements = await announcement_crud.get_unread_popup_for_user(
+            db, user_id=user_id, limit=limit
+        )
+        return [await self._to_list_out(db, ann) for ann in announcements]
+
     async def get_by_id(self, db: AsyncSession, *, id: int) -> AnnouncementOut:
         announcement = await announcement_crud.get(db, id)
         if not announcement:

@@ -42,6 +42,7 @@ const handleLogin = async () => {
     await formRef.value.validate();
     loading.value = true;
     await authStore.login(form);
+    await authStore.fetchUser();
     router.push('/');
   } catch (e) {
     // validation or login error

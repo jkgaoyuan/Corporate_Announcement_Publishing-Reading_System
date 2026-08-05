@@ -36,3 +36,12 @@ async def get_department_tree(
     departments = await department_crud.get_active_ordered(db)
     tree = build_department_tree(departments)
     return ApiResponse.success(tree)
+
+
+@router.get("", response_model=ApiResponse[List[DepartmentOut]])
+async def list_departments(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    departments = await department_crud.get_active_ordered(db)
+    return ApiResponse.success([DepartmentOut.model_validate(d) for d in departments])

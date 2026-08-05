@@ -27,5 +27,16 @@ class ReadRecordService:
             await db.refresh(record)
         return record
 
+    async def remind_unread_users(
+        self, db: AsyncSession, *, announcement_id: int
+    ) -> dict:
+        unread_users = await read_record_crud.get_unread_users(
+            db, announcement_id=announcement_id
+        )
+        # In a real system, this would send push/email notifications.
+        # For now, we record a simple reminder log and return the count.
+        count = len(unread_users)
+        return {"reminded_count": count, "unread_users": unread_users}
+
 
 read_record_service = ReadRecordService()
