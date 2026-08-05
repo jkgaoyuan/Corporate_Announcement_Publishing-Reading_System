@@ -29,7 +29,9 @@ async def list_comments(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    comments = await comment_service.list_by_announcement(db, announcement_id=announcement_id)
+    comments = await comment_service.list_by_announcement(
+        db, announcement_id=announcement_id, current_user=current_user
+    )
     return ApiResponse.success(comments)
 
 
@@ -41,3 +43,23 @@ async def delete_comment(
 ):
     await comment_service.remove(db, comment_id=comment_id, current_user=current_user)
     return ApiResponse.success({"deleted": True})
+
+
+@router.post("/comments/{comment_id}/like", response_model=ApiResponse[dict])
+async def like_comment(
+    comment_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await comment_service.like(db, comment_id=comment_id, current_user=current_user)
+    return ApiResponse.success(result)
+
+
+@router.delete("/comments/{comment_id}/like", response_model=ApiResponse[dict])
+async def unlike_comment(
+    comment_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await comment_service.unlike(db, comment_id=comment_id, current_user=current_user)
+    return ApiResponse.success(result)

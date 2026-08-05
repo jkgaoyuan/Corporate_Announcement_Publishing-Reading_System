@@ -22,6 +22,8 @@ class CommentOut(CommentBase):
     announcement_id: int
     user_id: int
     user_real_name: Optional[str] = None
+    like_count: int = 0
+    is_liked: bool = False
     created_at: datetime
     replies: List["CommentOut"] = []
 
@@ -34,4 +36,5 @@ class CommentListOut(BaseModel):
     user_real_name: Optional[str] = None
     content: str
     parent_id: Optional[int] = None
+    like_count: int = 0
     created_at: datetime

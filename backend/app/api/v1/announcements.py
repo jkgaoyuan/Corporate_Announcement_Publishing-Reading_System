@@ -30,6 +30,8 @@ async def list_announcements(
     category_id: Optional[int] = Query(None),
     priority: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -41,6 +43,8 @@ async def list_announcements(
         category_id=category_id,
         priority=priority,
         status=status,
+        start_date=start_date,
+        end_date=end_date,
     )
     return ApiResponse.success({
         "items": announcements,

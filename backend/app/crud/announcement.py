@@ -18,11 +18,13 @@ class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUp
         category_id: Optional[int] = None,
         priority: Optional[str] = None,
         status: Optional[str] = None,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> Tuple[List[Announcement], int]:
         base_stmt = select(Announcement)
         count_stmt = select(func.count()).select_from(Announcement)
 
-        filters = [Announcement.status == "PUBLISHED"]
+        filters = [Announcement.status == (status or "PUBLISHED")]
         if keyword:
             filters.append(
                 or_(
@@ -34,10 +36,10 @@ class CRUDAnnouncement(CRUDBase[Announcement, AnnouncementCreate, AnnouncementUp
             filters.append(Announcement.category_id == category_id)
         if priority:
             filters.append(Announcement.priority == priority)
-        if status:
-            filters.append(Announcement.status == status)
-        else:
-            filters.append(Announcement.status == "PUBLISHED")
+        if start_date is not None:
+            filters.append(func.date(Announcement.created_at) >= start_date)
+        if end_date is not None:
+            filters.append(func.date(Announcement.created_at) <= end_date)
 
         for f in filters:
             base_stmt = base_stmt.where(f)

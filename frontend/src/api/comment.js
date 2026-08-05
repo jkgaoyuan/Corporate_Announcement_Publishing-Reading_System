@@ -8,3 +8,9 @@ export const createComment = (announcementId, data) =>
 
 export const deleteComment = (commentId) =>
   request.delete(`/comments/${commentId}`);
+
+export const likeComment = (commentId) =>
+  request.post(`/comments/${commentId}/like`);
+
+export const unlikeComment = (commentId) =>
+  request.delete(`/comments/${commentId}/like`);

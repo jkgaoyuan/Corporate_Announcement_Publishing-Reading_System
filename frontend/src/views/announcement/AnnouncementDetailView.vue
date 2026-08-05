@@ -20,6 +20,15 @@
       <el-button v-if="unreadUsers.length > 0" type="warning" size="small" @click="handleRemind" :loading="reminding">
         一键催读
       </el-button>
+      <el-dropdown split-button type="primary" size="small" @click="exportExcel">
+        导出 Excel
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="exportExcel">导出 Excel</el-dropdown-item>
+            <el-dropdown-item @click="exportCsv">导出 CSV</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
       <div v-if="showUnreadUsers" class="unread-table-wrap">
         <el-table :data="unreadUsers" size="small" max-height="300">
           <el-table-column prop="real_name" label="姓名" />
@@ -47,7 +56,7 @@
       </ul>
     </div>
 
-    <div class="comments-section" v-if="announcement.id">
+    <div class="comments-section" v-if="announcement.id && announcement.status !== 'ARCHIVED'">
       <h4>评论</h4>
 
       <div class="comment-list" v-if="comments.length">
@@ -57,6 +66,18 @@
             <span class="comment-time">{{ comment.created_at }}</span>
           </div>
           <div class="comment-body">{{ comment.content }}</div>
+          <div class="comment-actions">
+            <el-button
+              link
+              :type="comment.is_liked ? 'danger' : 'default'"
+              size="small"
+              @click="toggleLike(comment)"
+            >
+              <span v-if="comment.is_liked">❤️</span>
+              <span v-else>🤍</span>
+              <span class="like-count">{{ comment.like_count || 0 }}</span>
+            </el-button>
+          </div>
         </div>
       </div>
       <div v-else class="no-comments">暂无评论</div>
@@ -75,6 +96,11 @@
         </el-button>
       </div>
       <div v-else class="comments-disabled">该公告已关闭评论</div>
+    </div>
+
+    <div class="comments-section" v-if="announcement.id && announcement.status === 'ARCHIVED'">
+      <h4>评论</h4>
+      <div class="comments-disabled">该公告已归档，不再接受评论</div>
     </div>
 
     <el-divider />
@@ -104,7 +130,7 @@ import { ElMessage } from 'element-plus';
 import DOMPurify from 'dompurify';
 import { getAnnouncement, updateAnnouncement } from '@/api/announcement.js';
 import { markAsRead, getReadStats, getUnreadUsers, remindUnread } from '@/api/readRecord.js';
-import { listComments, createComment } from '@/api/comment.js';
+import { listComments, createComment, likeComment, unlikeComment } from '@/api/comment.js';
 import { useAuthStore } from '@/store/auth.js';
 
 const route = useRoute();
@@ -197,6 +223,21 @@ const submitComment = async () => {
   }
 };
 
+const toggleLike = async (comment) => {
+  try {
+    const api = comment.is_liked ? unlikeComment : likeComment;
+    const res = await api(comment.id);
+    if (res.code === 200) {
+      comment.is_liked = res.data.liked;
+      comment.like_count = comment.is_liked
+        ? (comment.like_count || 0) + 1
+        : Math.max((comment.like_count || 0) - 1, 0);
+    }
+  } catch (err) {
+    ElMessage.error(err || '操作失败');
+  }
+};
+
 const toggleArchive = async () => {
   const newStatus = announcement.value.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED';
   try {
@@ -221,6 +262,16 @@ const fetchReadStats = async () => {
   } catch {
     // ignore
   }
+};
+
+const exportExcel = () => {
+  const base = import.meta.env.VITE_API_BASE_URL || '';
+  window.open(`${base}/api/exports/read-statistics?announcementId=${route.params.id}`, '_blank');
+};
+
+const exportCsv = () => {
+  const base = import.meta.env.VITE_API_BASE_URL || '';
+  window.open(`${base}/api/exports/read-statistics/csv?announcementId=${route.params.id}`, '_blank');
 };
 
 const recordRead = async () => {
@@ -355,6 +406,14 @@ onMounted(async () => {
 }
 .submit-btn {
   align-self: flex-end;
+}
+
+.comment-actions {
+  margin-top: 6px;
+}
+.like-count {
+  margin-left: 4px;
+  font-size: 13px;
 }
 
 .read-detail {

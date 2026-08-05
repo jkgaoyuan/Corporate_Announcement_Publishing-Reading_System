@@ -74,6 +74,8 @@ class AnnouncementService:
         category_id: Optional[int] = None,
         priority: Optional[str] = None,
         status: Optional[str] = None,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> Tuple[List[AnnouncementListOut], int]:
         announcements, total = await announcement_crud.get_published(
             db,
@@ -83,6 +85,8 @@ class AnnouncementService:
             category_id=category_id,
             priority=priority,
             status=status,
+            start_date=start_date,
+            end_date=end_date,
         )
         return [await self._to_list_out(db, ann) for ann in announcements], total
 

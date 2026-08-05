@@ -125,6 +125,25 @@
             </el-col>
           </el-row>
 
+          <el-form-item label="封面图" label-width="80px">
+            <div class="file-input-wrap">
+              <input
+                type="file"
+                accept="image/*"
+                ref="coverInput"
+                @change="handleCoverChange"
+                style="display: none"
+              />
+              <el-button @click="coverInput?.click()" size="small">
+                🖼️ 选择图片
+              </el-button>
+              <div v-if="selectedCoverImage" class="cover-preview">
+                <img :src="coverPreviewUrl" class="cover-img" />
+                <el-button link type="danger" size="small" @click="removeCover">删除</el-button>
+              </div>
+            </div>
+          </el-form-item>
+
           <el-form-item label="附件" label-width="80px">
             <div class="file-input-wrap">
               <input
@@ -155,7 +174,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { createAnnouncement } from '@/api/announcement.js';
+import { createAnnouncement, updateAnnouncement } from '@/api/announcement.js';
 import { getCategories } from '@/api/category.js';
 import { getDepartments } from '@/api/department.js';
 import { uploadAttachment } from '@/api/attachment.js';
@@ -164,10 +183,13 @@ import RichTextEditor from '@/components/RichTextEditor.vue';
 const router = useRouter();
 const formRef = ref(null);
 const fileInput = ref(null);
+const coverInput = ref(null);
 const submitting = ref(false);
 const categories = ref([]);
 const departments = ref([]);
 const selectedFiles = ref([]);
+const selectedCoverImage = ref(null);
+const coverPreviewUrl = ref('');
 
 const form = reactive({
   title: '',
@@ -195,6 +217,19 @@ const handleFileChange = (e) => {
 
 const removeFile = (idx) => {
   selectedFiles.value.splice(idx, 1);
+};
+
+const handleCoverChange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  selectedCoverImage.value = file;
+  coverPreviewUrl.value = URL.createObjectURL(file);
+  e.target.value = '';
+};
+
+const removeCover = () => {
+  selectedCoverImage.value = null;
+  coverPreviewUrl.value = '';
 };
 
 const formatSize = (size) => {
@@ -254,6 +289,16 @@ const submitForm = async () => {
     const res = await createAnnouncement(payload);
     if (res.code === 200) {
       const annId = res.data.id;
+      if (selectedCoverImage.value) {
+        try {
+          const upRes = await uploadAttachment(annId, selectedCoverImage.value);
+          if (upRes.code === 200 && upRes.data?.file_path) {
+            await updateAnnouncement(annId, { cover_image: upRes.data.file_path });
+          }
+        } catch (err) {
+          ElMessage.warning('封面图上传失败');
+        }
+      }
       if (selectedFiles.value.length > 0) {
         for (const file of selectedFiles.value) {
           try {
@@ -400,6 +445,20 @@ onMounted(() => {
   border-radius: 4px;
   font-size: 13px;
   color: #606266;
+}
+
+.cover-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.cover-img {
+  width: 120px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #e4e7ed;
 }
 
 /* 响应式 */

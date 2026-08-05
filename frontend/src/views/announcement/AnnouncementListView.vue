@@ -7,6 +7,11 @@
       </div>
     </template>
 
+    <el-tabs v-model="activeStatus" @tab-change="handleStatusChange">
+      <el-tab-pane label="已发布" name="PUBLISHED" />
+      <el-tab-pane label="已归档" name="ARCHIVED" />
+    </el-tabs>
+
     <div class="search-bar">
       <el-input
         v-model="search.keyword"
@@ -28,6 +33,15 @@
         <el-option label="紧急" value="URGENT" />
         <el-option label="置顶" value="TOP" />
       </el-select>
+      <el-date-picker
+        v-model="search.dateRange"
+        type="daterange"
+        range-separator="至"
+        start-placeholder="开始日期"
+        end-placeholder="结束日期"
+        value-format="YYYY-MM-DD"
+        style="width: 260px"
+      />
       <el-button type="primary" @click="handleSearch">搜索</el-button>
       <el-button @click="resetSearch">重置</el-button>
     </div>
@@ -73,10 +87,12 @@ const loading = ref(false);
 const total = ref(0);
 const page = ref(1);
 const categories = ref([]);
+const activeStatus = ref('PUBLISHED');
 const search = reactive({
   keyword: '',
   category_id: null,
   priority: null,
+  dateRange: [],
 });
 
 const priorityType = (priority) => {
@@ -106,10 +122,15 @@ const fetchAnnouncements = async () => {
     const params = {
       skip: (page.value - 1) * 10,
       limit: 10,
+      status: activeStatus.value,
     };
     if (search.keyword) params.keyword = search.keyword;
     if (search.category_id) params.category_id = search.category_id;
     if (search.priority) params.priority = search.priority;
+    if (search.dateRange && search.dateRange.length === 2) {
+      params.start_date = search.dateRange[0];
+      params.end_date = search.dateRange[1];
+    }
 
     const res = await getAnnouncements(params);
     if (res.code === 200) {
@@ -134,12 +155,18 @@ const resetSearch = () => {
   search.keyword = '';
   search.category_id = null;
   search.priority = null;
+  search.dateRange = [];
   page.value = 1;
   fetchAnnouncements();
 };
 
 const handlePageChange = (newPage) => {
   page.value = newPage;
+  fetchAnnouncements();
+};
+
+const handleStatusChange = () => {
+  page.value = 1;
   fetchAnnouncements();
 };
 
