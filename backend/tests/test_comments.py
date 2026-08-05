@@ -113,3 +113,77 @@ async def test_delete_comment_by_other_403(client, db, seeded_roles):
 
     r = await client.delete(f"/api/comments/{com_id}", headers=auth_headers("comment_other"))
     assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_like_comment_success_200(client, db, seeded_roles):
+    # API-COM-LIKE-001
+    user = await create_user(db, "comment_liker", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    admin = await create_user(db, "comment_liker_admin", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="点赞", code="LIKE")
+    payload = await create_announcement_payload(category.id)
+    ann_r = await client.post("/api/announcements", headers=auth_headers("comment_liker_admin"), json=payload)
+    ann_id = ann_r.json()["data"]["id"]
+
+    com_r = await client.post(
+        f"/api/announcements/{ann_id}/comments",
+        headers=auth_headers("comment_liker"),
+        json={"content": "Like me"},
+    )
+    com_id = com_r.json()["data"]["id"]
+
+    r = await client.post(f"/api/comments/{com_id}/like", headers=auth_headers("comment_liker"))
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert data["liked"] is True
+
+
+@pytest.mark.asyncio
+async def test_unlike_comment_success_200(client, db, seeded_roles):
+    # API-COM-LIKE-002
+    user = await create_user(db, "comment_unliker", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    admin = await create_user(db, "comment_unliker_admin", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="取消点赞", code="UNLIKE")
+    payload = await create_announcement_payload(category.id)
+    ann_r = await client.post("/api/announcements", headers=auth_headers("comment_unliker_admin"), json=payload)
+    ann_id = ann_r.json()["data"]["id"]
+
+    com_r = await client.post(
+        f"/api/announcements/{ann_id}/comments",
+        headers=auth_headers("comment_unliker"),
+        json={"content": "Unlike me"},
+    )
+    com_id = com_r.json()["data"]["id"]
+
+    await client.post(f"/api/comments/{com_id}/like", headers=auth_headers("comment_unliker"))
+    r = await client.delete(f"/api/comments/{com_id}/like", headers=auth_headers("comment_unliker"))
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert data["liked"] is False
+
+
+@pytest.mark.asyncio
+async def test_like_comment_list_returns_like_count(client, db, seeded_roles):
+    # API-COM-LIKE-003
+    user = await create_user(db, "like_counter", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    admin = await create_user(db, "like_counter_admin", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="点赞计数", code="LIKE_COUNT")
+    payload = await create_announcement_payload(category.id)
+    ann_r = await client.post("/api/announcements", headers=auth_headers("like_counter_admin"), json=payload)
+    ann_id = ann_r.json()["data"]["id"]
+
+    com_r = await client.post(
+        f"/api/announcements/{ann_id}/comments",
+        headers=auth_headers("like_counter"),
+        json={"content": "Count me"},
+    )
+    com_id = com_r.json()["data"]["id"]
+
+    await client.post(f"/api/comments/{com_id}/like", headers=auth_headers("like_counter"))
+
+    r = await client.get(f"/api/announcements/{ann_id}/comments", headers=auth_headers("like_counter"))
+    assert r.status_code == 200
+    items = r.json()["data"]
+    assert len(items) == 1
+    assert items[0]["like_count"] == 1
+    assert items[0]["is_liked"] is True

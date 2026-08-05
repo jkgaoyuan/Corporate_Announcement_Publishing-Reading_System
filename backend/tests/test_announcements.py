@@ -224,3 +224,50 @@ async def test_latest_announcements_200(client, db, seeded_roles):
     items = r.json()["data"]
     assert len(items) == 2
     assert items[0]["title"] == "最新公告2"
+
+
+@pytest.mark.asyncio
+async def test_list_announcements_date_filter_200(client, db, seeded_roles):
+    # API-ANN-020
+    user = await create_user(db, "date_filter_user", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="日期筛选", code="DATE_FILTER")
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("date_filter_user"),
+        json=await create_announcement_payload(category.id, overrides={"title": "昨日公告"}),
+    )
+
+    from datetime import date, timedelta
+    start = (date.today() - timedelta(days=1)).isoformat()
+    end = (date.today() + timedelta(days=1)).isoformat()
+    r = await client.get(
+        f"/api/announcements?start_date={start}&end_date={end}",
+        headers=auth_headers("date_filter_user"),
+    )
+    assert r.status_code == 200
+    items = r.json()["data"]["items"]
+    assert len(items) >= 1
+
+
+@pytest.mark.asyncio
+async def test_unread_popup_200(client, db, seeded_roles):
+    # API-ANN-021
+    user = await create_user(db, "popup_user", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    admin = await create_user(db, "popup_admin", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    category = await create_category(db, name="弹窗", code="POPUP")
+    await client.post(
+        "/api/announcements",
+        headers=auth_headers("popup_admin"),
+        json=await create_announcement_payload(category.id, overrides={"title": "弹窗公告"}),
+    )
+
+    r = await client.get("/api/announcements/unread-popup", headers=auth_headers("popup_user"))
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert isinstance(data, list)
+
+
+@pytest.mark.asyncio
+async def test_unread_popup_without_auth_401(client):
+    r = await client.get("/api/announcements/unread-popup")
+    assert r.status_code == 401

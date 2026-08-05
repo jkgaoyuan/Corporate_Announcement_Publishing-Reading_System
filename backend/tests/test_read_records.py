@@ -102,3 +102,48 @@ async def test_read_stats_200(client, db, seeded_roles):
     assert data["read_count"] >= 1
     assert data["total_users"] >= 1
     assert 0 <= data["read_rate"] <= 100
+
+
+@pytest.mark.asyncio
+async def test_unread_users_list_200(client, db, seeded_roles):
+    # API-RR-007
+    publisher = await create_user(db, "unread_pub", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    reader = await create_user(db, "unread_reader", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    category = await create_category(db, name="未读", code="UNREAD")
+    payload = await create_announcement_payload(category.id, overrides={"scope_type": "ALL"})
+    ann_r = await client.post("/api/announcements", headers=auth_headers("unread_pub"), json=payload)
+    ann_id = ann_r.json()["data"]["id"]
+
+    # Do not mark as read for unread_reader
+    r = await client.get(f"/api/read-records/{ann_id}/unread-users", headers=auth_headers("unread_pub"))
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert isinstance(data, list)
+    # unread_reader should be in the list
+    usernames = [u.get("real_name") or u.get("username") for u in data]
+    assert "unread_reader" in usernames or any("unread_reader" in str(u) for u in usernames)
+
+
+@pytest.mark.asyncio
+async def test_unread_users_list_forbidden_403(client, db, seeded_roles):
+    # API-RR-008
+    employee = await create_user(db, "unread_emp", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    r = await client.get("/api/read-records/1/unread-users", headers=auth_headers("unread_emp"))
+    assert r.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_remind_unread_users_200(client, db, seeded_roles):
+    # API-RR-009
+    publisher = await create_user(db, "remind_pub", "secret123", role_codes=["ROLE_DEPT_ADMIN"])
+    reader = await create_user(db, "remind_reader", "secret123", role_codes=["ROLE_EMPLOYEE"])
+    category = await create_category(db, name="催读", code="REMIND")
+    payload = await create_announcement_payload(category.id, overrides={"scope_type": "ALL"})
+    ann_r = await client.post("/api/announcements", headers=auth_headers("remind_pub"), json=payload)
+    ann_id = ann_r.json()["data"]["id"]
+
+    r = await client.post(f"/api/read-records/{ann_id}/remind", headers=auth_headers("remind_pub"))
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert isinstance(data, dict)
+    assert "reminded_count" in data
