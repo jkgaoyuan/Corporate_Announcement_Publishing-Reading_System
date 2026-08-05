@@ -1,10 +1,12 @@
+from typing import Optional
+
 from pydantic import BaseModel, ConfigDict
 
 
 class RoleBase(BaseModel):
     name: str
     code: str
-    description: str = ""
+    description: Optional[str] = None
     status: int = 1
 
 
