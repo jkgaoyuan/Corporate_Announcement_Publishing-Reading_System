@@ -1,5 +1,11 @@
 # 历史进度索引
 
+**2026-08-04 19:28** — T15 Docker Compose 端到端走查完成，发现并修复 migration 缺失表问题。
+- 后端/前端/数据库/Redis 容器全部正常启动
+- 登录 → 创建公告 → 搜索/置顶/归档 → 评论 → 附件上传/下载 → 阅读统计 全链路验证通过
+- 发现问题：alembic init_schema 缺少 attachment/comment 表，已新增 migration 并提交 `ca45409`
+- 会话文件：`.claude/sessions/2026-08-04-1928.md`
+
 **2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
 - 后端：auth / announcement / category / read_record / unauthorized / e2e 共 50 条
 - 前端：api request / auth store / router / AnnouncementListView 共 15 条

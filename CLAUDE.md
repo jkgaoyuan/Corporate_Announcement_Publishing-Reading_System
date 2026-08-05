@@ -134,6 +134,12 @@
 
   ## 📋 最近进度
 
+**2026-08-06 00:35** — 完成全部验证、测试补全与文档更新，推送远程，提交 `0f3a840`。
+- 验证发现并修复 4 个 bug（timezone import、前端测试断言、Pinia setup）
+- 后端测试新增 10 条（点赞、CSV、日期筛选、未读弹窗、未读用户、催读），pytest 98 passed
+- 前端 vitest 修复后 22 passed；README 核心功能模块已更新并推送
+- 会话文件：`.claude/sessions/2026-08-06-0035.md`
+
 **2026-08-05 23:20** — 完成 8 项缺失功能开发并合并到 master，验证修复 3 个 bug，提交 `8c01af3`。
 - Phase 1-4 全部完成：RBAC 菜单权限、未读弹窗、催读、指定部门推送、封面图、归档评论控制、时间筛选、评论点赞、CSV 导出
 - Docker Compose 构建成功，pytest 88 passed，前端 vite build 无错误
@@ -145,12 +151,6 @@
 - 修复发布公告页编辑器溢出白色背景（Quill box-sizing + 表单内容区宽度 + 卡片 padding 调整）
 - 合并 ARCHITECTURE.md 全部内容到 PROJECT_DOCS.md，删除原文件
 - 会话文件：`.claude/sessions/2026-08-05-2201.md`
-
-**2026-08-04 19:28** — T15 Docker Compose 端到端走查完成，发现并修复 migration 缺失表问题。
-- 后端/前端/数据库/Redis 容器全部正常启动
-- 登录 → 创建公告 → 搜索/置顶/归档 → 评论 → 附件上传/下载 → 阅读统计 全链路验证通过
-- 发现问题：alembic init_schema 缺少 attachment/comment 表，已新增 migration 并提交 `ca45409`
-- 会话文件：`.claude/sessions/2026-08-04-1928.md`
 
   ---
   四、滚动待办池（CLAUDE.md 中维护，跨会话累积）
