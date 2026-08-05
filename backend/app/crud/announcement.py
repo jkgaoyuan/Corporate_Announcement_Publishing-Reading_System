@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timezone
 from typing import List, Optional, Tuple
 from sqlalchemy import select, desc, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession

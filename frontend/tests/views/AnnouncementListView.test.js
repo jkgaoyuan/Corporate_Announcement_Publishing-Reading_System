@@ -38,7 +38,7 @@ describe('AnnouncementListView (TC-FE-011~014)', () => {
     });
     mountComponent();
     await nextTick();
-    expect(getAnnouncements).toHaveBeenCalledWith({ skip: 0, limit: 10 });
+    expect(getAnnouncements).toHaveBeenCalledWith({ skip: 0, limit: 10, status: 'PUBLISHED' });
   });
 
   it('updates page and fetches on pagination change', async () => {
@@ -50,7 +50,7 @@ describe('AnnouncementListView (TC-FE-011~014)', () => {
     await nextTick();
     wrapper.vm.handlePageChange(2);
     await nextTick();
-    expect(getAnnouncements).toHaveBeenLastCalledWith({ skip: 10, limit: 10 });
+    expect(getAnnouncements).toHaveBeenLastCalledWith({ skip: 10, limit: 10, status: 'PUBLISHED' });
     expect(wrapper.vm.page).toBe(2);
   });
 

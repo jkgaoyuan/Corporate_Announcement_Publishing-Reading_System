@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { setActivePinia, createPinia } from 'pinia';
 import AnnouncementDetailView from '@/views/announcement/AnnouncementDetailView.vue';
 
 vi.mock('@/api/announcement.js', () => ({
@@ -31,6 +32,10 @@ vi.mock('vue-router', () => ({
 }));
 
 describe('AnnouncementDetailView attachments', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
   it('renders attachment list when announcement has attachments', async () => {
     const wrapper = mount(AnnouncementDetailView);
     await new Promise((r) => setTimeout(r, 50));
