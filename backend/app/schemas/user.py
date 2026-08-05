@@ -1,6 +1,8 @@
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict
+
+from app.schemas.role import RoleOut
 
 
 class UserBase(BaseModel):
@@ -20,3 +22,4 @@ class UserCreate(UserBase):
 class UserOut(UserBase):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    roles: List[RoleOut] = []

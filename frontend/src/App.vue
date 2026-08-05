@@ -47,8 +47,10 @@ const checkNewAnnouncements = async () => {
 };
 
 onMounted(() => {
-  checkNewAnnouncements();
-  pollTimer = setInterval(checkNewAnnouncements, 60000);
+  if ($route.path !== '/login') {
+    checkNewAnnouncements();
+    pollTimer = setInterval(checkNewAnnouncements, 60000);
+  }
 });
 
 onUnmounted(() => {

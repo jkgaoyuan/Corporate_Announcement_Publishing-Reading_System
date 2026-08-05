@@ -68,12 +68,14 @@ onBeforeUnmount(() => {
   border-radius: 4px 4px 0 0;
   border-color: #dcdfe6;
   background: #f5f7fa;
+  box-sizing: border-box;
 }
 .rich-text-editor :deep(.ql-container) {
   min-height: 400px;
   border-radius: 0 0 4px 4px;
   border-color: #dcdfe6;
   background: #fff;
+  box-sizing: border-box;
 }
 .rich-text-editor :deep(.ql-editor) {
   min-height: 400px;

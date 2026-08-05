@@ -287,7 +287,7 @@ onMounted(() => {
 .editor-section {
   background: #fff;
   border-radius: 8px;
-  padding: 40px 48px;
+  padding: 40px 48px 64px;
   margin-bottom: 16px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
@@ -296,10 +296,11 @@ onMounted(() => {
 .title-form-item {
   margin-bottom: 24px;
 }
-.title-form-item :deep(.el-form-item__content) {
+.title-form-item :deep(.el-form-item__content),
+.content-form-item :deep(.el-form-item__content) {
   display: block;
-}
-.blog-title-input {
+  width: 100%;
+}.blog-title-input {
   width: 100%;
   font-size: 28px;
   font-weight: 600;
@@ -327,9 +328,6 @@ onMounted(() => {
 /* 内容编辑器 */
 .content-form-item {
   margin-bottom: 0;
-}
-.content-form-item :deep(.el-form-item__content) {
-  display: block;
 }
 
 /* 设置面板 */
