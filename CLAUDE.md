@@ -134,11 +134,16 @@
 
   ## 📋 最近进度
 
+**2026-08-05 23:20** — 完成 8 项缺失功能开发并合并到 master，验证修复 3 个 bug，提交 `8c01af3`。
+- Phase 1-4 全部完成：RBAC 菜单权限、未读弹窗、催读、指定部门推送、封面图、归档评论控制、时间筛选、评论点赞、CSV 导出
+- Docker Compose 构建成功，pytest 88 passed，前端 vite build 无错误
+- 修复 `date` import 缺失、`aiosqlite` 测试依赖、`RoleOut.description` validation 400 错误
+- 会话文件：`.claude/sessions/2026-08-05-2320.md`
+
 **2026-08-05 22:01** — 修复 3 个前端 Bug + 合并 ARCHITECTURE.md 到 PROJECT_DOCS.md，提交 `d55eef9`。
 - 修复登录页无限刷新循环（401 拦截器加 pathname 判断 + App.vue 登录页停止轮询）
 - 修复发布公告页编辑器溢出白色背景（Quill box-sizing + 表单内容区宽度 + 卡片 padding 调整）
 - 合并 ARCHITECTURE.md 全部内容到 PROJECT_DOCS.md，删除原文件
-- 未提交变更：`auth.js` 新增 logout API、`App.vue` 侧边栏 UI 优化（用户信息、退出登录、角色菜单权限）
 - 会话文件：`.claude/sessions/2026-08-05-2201.md`
 
 **2026-08-04 19:28** — T15 Docker Compose 端到端走查完成，发现并修复 migration 缺失表问题。
@@ -146,12 +151,6 @@
 - 登录 → 创建公告 → 搜索/置顶/归档 → 评论 → 附件上传/下载 → 阅读统计 全链路验证通过
 - 发现问题：alembic init_schema 缺少 attachment/comment 表，已新增 migration 并提交 `ca45409`
 - 会话文件：`.claude/sessions/2026-08-04-1928.md`
-
-**2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
-- 后端：auth / announcement / category / read_record / unauthorized / e2e 共 50 条
-- 前端：api request / auth store / router / AnnouncementListView 共 15 条
-- 修复了 3 个测试暴露的问题：title min_length、password 长度、pagination 断言笔误
-- 会话文件：`.claude/sessions/2026-08-04-1600.md`
 
   ---
   四、滚动待办池（CLAUDE.md 中维护，跨会话累积）

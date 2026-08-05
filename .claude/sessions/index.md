@@ -1,5 +1,11 @@
 # 历史进度索引
 
+**2026-08-04 16:00** — M1 前后端测试套件补全完成，pytest 50 passed + vitest 15 passed。
+- 后端：auth / announcement / category / read_record / unauthorized / e2e 共 50 条
+- 前端：api request / auth store / router / AnnouncementListView 共 15 条
+- 修复了 3 个测试暴露的问题：title min_length、password 长度、pagination 断言笔误
+- 会话文件：`.claude/sessions/2026-08-04-1600.md`
+
 **2026-08-04 15:45** — 确认 M1 测试现状：无正式测试套件，已梳理已有验证清单与待补测试建议。
   - `.superpowers/sdd/progress.md` 更新为 M1 COMPLETE
   - 后端/前端均缺少 pytest/vitest 测试
